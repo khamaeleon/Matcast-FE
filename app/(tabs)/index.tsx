@@ -9,6 +9,7 @@ import { PlaceDetail, PlaceHeader } from '../../src/components/PlaceDetail';
 import { SearchBar } from '../../src/components/SearchBar';
 import { filterPlaces } from '../../src/lib/filter';
 import { distanceMeters, formatDistance } from '../../src/lib/geo';
+import { onPinTap } from '../../src/lib/sheet';
 import { placesToMarkers, type MapMessage } from '../../src/lib/kakaoMap';
 import { useLocationStore } from '../../src/store/location';
 import { useMapFocusStore } from '../../src/store/mapFocus';
@@ -80,9 +81,16 @@ export default function MapScreen() {
     if (ready) map.current?.run('setSelected', selectedId);
   }, [ready, selectedId]);
 
+  // 핀을 처음 누르면 선택(시트 접힌 채), 고른 핀을 한 번 더 누르면 시트가 올라와 가게 상세
+  const selectedRef = useRef<number | null>(null);
+  selectedRef.current = selectedId;
   const onMapMessage = useCallback((m: MapMessage) => {
     if (m.type === 'ready') setReady(true);
-    else if (m.type === 'select') setSelectedId(m.id);
+    else if (m.type === 'select') {
+      const next = onPinTap(selectedRef.current, m.id);
+      setSelectedId(next.selectedId);
+      setExpanded(next.expand);
+    }
     else if (m.type === 'mapClick') {
       setSelectedId(null);
       setExpanded(false);
