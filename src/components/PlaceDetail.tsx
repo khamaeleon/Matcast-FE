@@ -99,9 +99,28 @@ export function PlaceDetail({ place, showHeader = true }: { place: Place; showHe
 }
 
 /** 뱃지 + 가게 이름 + 업종·거리 + 주소 (상세 화면 머리, 지도 시트 손잡이 — 접힌 시트는 여기까지 보인다) */
-export function PlaceHeader({ place, distance }: { place: Place; distance: string | null }) {
+export function PlaceHeader({ place, distance, compact }: { place: Place; distance: string | null; compact?: boolean }) {
   const t = useTheme();
   const won = place.appearances.some((a) => a.rank === 1);
+  if (compact) {
+    // 지도 시트용 두 줄: [이름 작은뱃지] / [업종 · 거리 ........ 주소]
+    const meta = [categoryLabel(place.category), distance].filter(Boolean).join(' · ');
+    return (
+      <View style={{ gap: 4 }}>
+        <View style={styles.nameRow}>
+          <Text accessibilityRole="header" style={[styles.nameSmall, { color: t.text }]} numberOfLines={1}>{place.name}</Text>
+          <ProgramBadges programs={place.programs} small />
+          {won ? <WinBadge small /> : null}
+        </View>
+        <View style={styles.metaRow}>
+          {meta ? <Text style={[styles.sub, { color: t.sub }]} numberOfLines={1}>{meta}</Text> : null}
+          {place.address ? (
+            <Text style={[styles.sub, styles.addrRight, { color: t.sub }]} numberOfLines={1}>{place.address}</Text>
+          ) : null}
+        </View>
+      </View>
+    );
+  }
   return (
     <View style={{ gap: 6 }}>
       <View style={styles.badges}>
@@ -143,6 +162,10 @@ const styles = StyleSheet.create({
   sub: { fontSize: font.small },
   icons: { flexDirection: 'row', gap: 10 },
   addr: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  nameSmall: { flexShrink: 1, fontSize: 19, fontWeight: '900' },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  addrRight: { flex: 1, textAlign: 'right' },
   h2: { fontSize: font.h2, fontWeight: '700' },
   info: { borderWidth: 1, borderRadius: radius.button, paddingHorizontal: 14, paddingVertical: 4 },
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },

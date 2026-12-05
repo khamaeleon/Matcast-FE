@@ -153,7 +153,7 @@ export default function MapScreen() {
                   <Text style={[styles.more, { color: t.sub }]}>목록으로</Text>
                 </Pressable>
               </View>
-              {sheetPlace ? <PlaceHeader place={sheetPlace} distance={dist(sheetPlace)} /> : (
+              {sheetPlace ? <PlaceHeader place={sheetPlace} distance={dist(sheetPlace)} compact /> : (
                 <Text style={[styles.empty, { color: t.sub }]}>{status === 'loading' ? '불러오는 중…' : useRadius && me ? `${radiusLabel(radiusM)} 안에 가게가 없어요 · 반경 칩을 끄면 전체가 보여요` : '조건에 맞는 가게가 없어요'}</Text>
               )}
             </View>
@@ -172,7 +172,7 @@ const styles = StyleSheet.create({
   chips: { gap: 8, paddingRight: 8 },
   banner: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, elevation: 6 },
   bannerText: { fontSize: 14, fontWeight: '600' },
-  sheetHeader: { gap: 10, paddingBottom: 4 },
+  sheetHeader: { gap: 6, paddingBottom: 2 },
   sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   sheetTitle: { fontSize: font.small, fontWeight: '700' },
   more: { fontSize: font.small, fontWeight: '600' },
