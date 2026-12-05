@@ -98,7 +98,7 @@ export function PlaceDetail({ place, showHeader = true }: { place: Place; showHe
   );
 }
 
-/** 뱃지 + 가게 이름 + 업종·거리 (상세 화면 머리, 지도 시트 손잡이) */
+/** 뱃지 + 가게 이름 + 업종·거리 + 주소 (상세 화면 머리, 지도 시트 손잡이 — 접힌 시트는 여기까지 보인다) */
 export function PlaceHeader({ place, distance }: { place: Place; distance: string | null }) {
   const t = useTheme();
   const won = place.appearances.some((a) => a.rank === 1);
@@ -109,9 +109,17 @@ export function PlaceHeader({ place, distance }: { place: Place; distance: strin
         {won ? <WinBadge /> : null}
       </View>
       <Text accessibilityRole="header" style={[styles.name, { color: t.text }]} numberOfLines={1}>{place.name}</Text>
-      <Text style={[styles.sub, { color: t.sub }]} numberOfLines={1}>
-        {[categoryLabel(place.category), distance, place.address].filter(Boolean).join(' · ')}
-      </Text>
+      {categoryLabel(place.category) || distance ? (
+        <Text style={[styles.sub, { color: t.sub }]} numberOfLines={1}>
+          {[categoryLabel(place.category), distance].filter(Boolean).join(' · ')}
+        </Text>
+      ) : null}
+      {place.address ? (
+        <View style={styles.addr}>
+          <Ionicons name="location-outline" size={14} color={t.sub} />
+          <Text style={[styles.sub, { color: t.sub, flex: 1 }]} numberOfLines={1}>{place.address}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -133,7 +141,8 @@ const styles = StyleSheet.create({
   badges: { flexDirection: 'row', gap: 6, alignItems: 'center' },
   name: { fontSize: 24, fontWeight: '900' },
   sub: { fontSize: font.small },
-  icons: { flexDirection: 'row', justifyContent: 'space-between' },
+  icons: { flexDirection: 'row', gap: 10 },
+  addr: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   h2: { fontSize: font.h2, fontWeight: '700' },
   info: { borderWidth: 1, borderRadius: radius.button, paddingHorizontal: 14, paddingVertical: 4 },
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },

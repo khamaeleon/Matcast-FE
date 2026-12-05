@@ -20,6 +20,8 @@ import { font, useTheme } from '../../src/theme';
 const KAKAO_JS_KEY = (process.env.EXPO_PUBLIC_KAKAO_JS_KEY ?? '').trim();
 /** 목록에서 고른 가게를 보여 줄 확대 수준 (카카오 지도 level, 작을수록 가까이) */
 const FOCUS_LEVEL = 3;
+/** 접힌 시트에서 손잡이 아래 남기는 여백 */
+const SHEET_PEEK_GAP = 14;
 const radiusLabel = (m: number) => (m >= 1000 ? `반경 ${m / 1000}km` : `반경 ${m}m`);
 
 /**
@@ -40,6 +42,7 @@ export default function MapScreen() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [screenH, setScreenH] = useState(0);
+  const [headerH, setHeaderH] = useState(0);
 
   const visible = useMemo(
     () => filterPlaces(places, { query, programId, radiusM: useRadius ? radiusM : null, me }),
@@ -97,7 +100,8 @@ export default function MapScreen() {
   const sheetPlace = selected ?? nearest;
   const dist = (p: { lat: number; lng: number }) => (me ? formatDistance(distanceMeters(me, p)) : null);
   const banner = mapError ?? (status === 'error' ? '맛집 정보를 불러오지 못했어요' : null);
-  const COLLAPSED = 172;
+  // 접힌 시트는 손잡이(요약 + 가게 이름·업종·주소)까지만 보이게, 그 높이를 재서 쓴다
+  const COLLAPSED = headerH > 0 ? headerH + SHEET_PEEK_GAP : 150;
   const expandedH = Math.max(screenH - 64, COLLAPSED);
   const summary = me
     ? `${useRadius ? radiusLabel(radiusM) : '주변'} 방송 맛집 ${visible.length}곳`
@@ -139,6 +143,7 @@ export default function MapScreen() {
       {screenH > 0 ? (
         <DragSheet
           collapsedHeight={COLLAPSED}
+          onHeaderHeight={setHeaderH}
           expandedHeight={expandedH}
           expanded={expanded && sheetPlace !== null}
           onExpandedChange={(v) => setExpanded(v && sheetPlace !== null)}

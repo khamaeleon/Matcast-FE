@@ -13,10 +13,12 @@ type Props = {
   header: ReactNode;
   /** 펼쳤을 때 보이는 내용(스크롤) */
   children: ReactNode;
+  /** 손잡이(막대+header) 높이가 정해지거나 바뀔 때 — 접힌 높이를 여기에 맞추면 header 까지만 보인다 */
+  onHeaderHeight?: (h: number) => void;
 };
 
 /** 위로 끌어올리는 하단 시트. 별도 네이티브 라이브러리 없이 Animated + PanResponder. */
-export function DragSheet({ collapsedHeight, expandedHeight, expanded, onExpandedChange, header, children }: Props) {
+export function DragSheet({ collapsedHeight, expandedHeight, expanded, onExpandedChange, header, children, onHeaderHeight }: Props) {
   const t = useTheme();
   const range = Math.max(expandedHeight - collapsedHeight, 0);
   const offset = useRef(new Animated.Value(expanded ? range : 0)).current;
@@ -60,7 +62,7 @@ export function DragSheet({ collapsedHeight, expandedHeight, expanded, onExpande
 
   return (
     <Animated.View style={[styles.sheet, { height: expandedHeight, backgroundColor: t.card, transform: [{ translateY }] }]}>
-      <View {...pan.panHandlers} accessibilityRole="adjustable" accessibilityLabel={expanded ? '가게 정보 접기' : '가게 정보 펼치기'}
+      <View {...pan.panHandlers} onLayout={(e) => onHeaderHeight?.(Math.ceil(e.nativeEvent.layout.height))} accessibilityRole="adjustable" accessibilityLabel={expanded ? '가게 정보 접기' : '가게 정보 펼치기'}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={(e) => onExpandedChange(e.nativeEvent.actionName === 'increment')}>
         <View style={[styles.handle, { backgroundColor: t.line }]} />
