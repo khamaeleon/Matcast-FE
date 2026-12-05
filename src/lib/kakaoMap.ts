@@ -63,8 +63,8 @@ export function buildMapHtml(jsKey: string): string {
 <style>
   html,body,#map{margin:0;padding:0;width:100%;height:100%}
   body{font-family:-apple-system,'Noto Sans KR',sans-serif}
-  /* 핀(A안): 물방울 + 프로그램 첫 글자, +N(다른 프로그램), 1등 왕관, 고르면 커지고 이름표 */
-  .pin{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 14px 4px}
+  /* 핀(A안): 물방울 + 프로그램 첫 글자, +N(다른 프로그램), 1등 왕관. 고르면 핀은 그대로 두고 위에 이름표만 */
+  .pin{position:relative;display:flex;flex-direction:column;align-items:center;padding:10px 14px 4px}
   .mk{position:relative}
   .drop{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid #fff;
         box-shadow:0 2px 6px rgba(0,0,0,.28);box-sizing:border-box;display:flex;align-items:center;justify-content:center}
@@ -74,10 +74,10 @@ export function buildMapHtml(jsKey: string): string {
   .win{position:absolute;top:-10px;right:-13px;width:20px;height:20px;border-radius:10px;background:#F5B800;border:2px solid #fff;
        display:flex;align-items:center;justify-content:center}
   .pin.won .plus{top:14px;right:-16px}
-  .name{display:none;background:#14161F;color:#fff;font:700 12px sans-serif;border-radius:8px;padding:4px 9px;white-space:nowrap}
+  .name{display:none;position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:-2px;
+        background:#14161F;color:#fff;font:700 12px sans-serif;border-radius:8px;padding:4px 9px;white-space:nowrap;
+        box-shadow:0 2px 6px rgba(0,0,0,.25)}
   .pin.on .name{display:block}
-  .pin.on .drop{width:40px;height:40px}
-  .pin.on .drop b{font-size:15px}
   /* 묶음(A안): 흰 알약에 가게 수 + 프로그램 색 점, 200곳 이상은 검은 알약 */
   .pill{display:flex;align-items:center;gap:6px;background:#fff;border-radius:999px;border:2px solid #14161F;color:#14161F;
         box-shadow:0 2px 8px rgba(0,0,0,.2);font:900 13px sans-serif;padding:4px 10px;white-space:nowrap;cursor:pointer}
