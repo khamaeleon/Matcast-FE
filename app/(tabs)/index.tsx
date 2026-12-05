@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Chip } from '../../src/components/Chip';
 import { KakaoMap, type KakaoMapHandle } from '../../src/components/KakaoMap';
@@ -26,7 +25,6 @@ const radiusLabel = (m: number) => (m >= 1000 ? `반경 ${m / 1000}km` : `반경
  */
 export default function MapScreen() {
   const t = useTheme();
-  const insets = useSafeAreaInsets();
   const map = useRef<KakaoMapHandle>(null);
   const { places, programs, status, load } = usePlacesStore();
   const { me, locate } = useLocationStore();
@@ -78,7 +76,7 @@ export default function MapScreen() {
   const dist = (p: { lat: number; lng: number }) => (me ? formatDistance(distanceMeters(me, p)) : null);
   const banner = mapError ?? (status === 'error' ? '맛집 정보를 불러오지 못했어요' : null);
   const COLLAPSED = 172;
-  const expandedH = Math.max(screenH - insets.top - 64, COLLAPSED);
+  const expandedH = Math.max(screenH - 64, COLLAPSED);
   const summary = me
     ? `${useRadius ? radiusLabel(radiusM) : '주변'} 방송 맛집 ${visible.length}곳`
     : `방송 맛집 ${visible.length}곳`;
@@ -87,7 +85,7 @@ export default function MapScreen() {
     <View style={[styles.root, { backgroundColor: t.bg }]} onLayout={(e) => setScreenH(e.nativeEvent.layout.height)}>
       {KAKAO_JS_KEY ? <KakaoMap ref={map} jsKey={KAKAO_JS_KEY} onMessage={onMapMessage} /> : null}
 
-      <View style={[styles.top, { top: insets.top + 8 }]}>
+      <View style={[styles.top, { top: 8 }]}>
         <SearchBar value={query} onChange={setQuery} elevated />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
           <Chip label="전체" on={programId === null} onPress={() => setProgramId(null)} />

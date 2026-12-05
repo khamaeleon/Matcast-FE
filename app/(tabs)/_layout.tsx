@@ -16,6 +16,8 @@ export default function TabsLayout() {
   const t = useTheme();
   return (
     <Tabs
+      // 시스템 영역은 루트(SystemBars)에서 이미 비워 뒀으니 탭 바가 또 더하지 않게 한다
+      safeAreaInsets={{ top: 0, bottom: 0, left: 0, right: 0 }}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: t.accent,

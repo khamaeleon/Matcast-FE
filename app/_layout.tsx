@@ -1,11 +1,30 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { useEffect, type ReactNode } from 'react';
+import { View } from 'react-native';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useLocationStore } from '../src/store/location';
 import { usePlacesStore } from '../src/store/places';
 import { useSavedStore } from '../src/store/saved';
+import { useTheme } from '../src/theme';
+
+/**
+ * 상단 상태바·하단 시스템 버튼(내비게이션 바) 영역을 비워 둔다.
+ * Android 는 edge-to-edge 라 화면이 그 아래까지 그려지므로, 모든 화면을 그 사이에만 둔다.
+ * 그래서 각 화면은 insets 를 따로 더하지 않는다(하단 탭도 safeAreaInsets 0).
+ */
+function SystemBars({ children }: { children: ReactNode }) {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <View style={{ height: insets.top, backgroundColor: t.bg }} />
+      <View style={{ flex: 1, paddingLeft: insets.left, paddingRight: insets.right }}>{children}</View>
+      <View style={{ height: insets.bottom, backgroundColor: t.card }} />
+    </View>
+  );
+}
 
 /** 앱 시작 시 한 번: 가게 데이터, 저장 기록, 내 위치 */
 export default function RootLayout() {
@@ -18,10 +37,12 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StatusBar style="auto" />
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="place/[id]" />
-      </Stack>
+      <SystemBars>
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="place/[id]" />
+        </Stack>
+      </SystemBars>
     </SafeAreaProvider>
   );
 }

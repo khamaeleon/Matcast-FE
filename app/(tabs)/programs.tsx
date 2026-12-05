@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { FlatList, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PlaceRow } from '../../src/components/PlaceRow';
 import { ScreenTitle } from '../../src/components/ScreenTitle';
@@ -14,7 +13,6 @@ import { font, radius, useTheme } from '../../src/theme';
 /** 프로그램 탭: 프로그램(카테고리) 고르기 → 회차 목록 → 회차를 누르면 그 회차 가게 */
 export default function ProgramsScreen() {
   const t = useTheme();
-  const insets = useSafeAreaInsets();
   const { places, programs } = usePlacesStore();
   const me = useLocationStore((s) => s.me);
   const cards = useMemo(() => programSummaries(programs, places), [programs, places]);
@@ -24,7 +22,7 @@ export default function ProgramsScreen() {
   const [openEp, setOpenEp] = useState<number | null>(null);
 
   return (
-    <View style={[styles.root, { backgroundColor: t.bg, paddingTop: insets.top + 12 }]}>
+    <View style={[styles.root, { backgroundColor: t.bg, paddingTop: 12 }]}>
       <FlatList
         data={episodes}
         keyExtractor={(e) => String(e.episodeNo)}

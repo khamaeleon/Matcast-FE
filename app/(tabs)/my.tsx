@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { useMemo, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Chip } from '../../src/components/Chip';
 import { PlaceRow } from '../../src/components/PlaceRow';
@@ -19,7 +18,6 @@ const PERMISSION_TEXT = { unknown: '확인 중', granted: '허용됨', denied: '
 /** MY 탭: 가고 싶은 곳 / 가봤어요(기기에만 저장), 설정 */
 export default function MyScreen() {
   const t = useTheme();
-  const insets = useSafeAreaInsets();
   const places = usePlacesStore((s) => s.places);
   const { me, permission, locate } = useLocationStore();
   const { saved, visited, radiusM, setRadius } = useSavedStore();
@@ -32,7 +30,7 @@ export default function MyScreen() {
   const onPermission = () => (permission === 'blocked' ? Linking.openSettings() : locate());
 
   return (
-    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={[styles.content, { paddingTop: insets.top + 12 }]}>
+    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={[styles.content, { paddingTop: 12 }]}>
       <ScreenTitle>MY</ScreenTitle>
 
       <View style={styles.tiles}>

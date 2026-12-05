@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Chip } from '../../src/components/Chip';
 import { PlaceRow } from '../../src/components/PlaceRow';
@@ -15,7 +14,6 @@ import { font, useTheme } from '../../src/theme';
 /** 목록 탭: 검색, 가까운 순 / 최신 회차 순 */
 export default function ListScreen() {
   const t = useTheme();
-  const insets = useSafeAreaInsets();
   const { places, status, load } = usePlacesStore();
   const me = useLocationStore((s) => s.me);
   const [query, setQuery] = useState('');
@@ -24,7 +22,7 @@ export default function ListScreen() {
   const rows = useMemo(() => sortPlaces(filterPlaces(places, { query }), sort, me), [places, query, sort, me]);
 
   return (
-    <View style={[styles.root, { backgroundColor: t.bg, paddingTop: insets.top + 12 }]}>
+    <View style={[styles.root, { backgroundColor: t.bg, paddingTop: 12 }]}>
       <View style={styles.head}>
         <ScreenTitle>목록</ScreenTitle>
         <SearchBar value={query} onChange={setQuery} />
