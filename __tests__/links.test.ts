@@ -1,4 +1,4 @@
-import { directionsUrl, episodeLabel, episodeNo, fallbackDirectionsUrl, videoUrl } from '../src/lib/links';
+import { directionsUrl, episodeLabel, episodeNo, fallbackDirectionsUrl, videoUrl, winnerPrograms } from '../src/lib/links';
 import type { Place } from '../src/api/places';
 
 const place = (kakaoPlaceId: string | null): Place => ({
@@ -33,4 +33,9 @@ describe('회차 표시', () => {
     expect(episodeNo({ episodeNo: 7 })).toBe('EP.7');
     expect(episodeNo({ episodeNo: 0 })).toBe('미확인');
   });
+});
+
+it('1등으로 나온 프로그램만(뱃지 꼭지용)', () => {
+  const app = (programId: string, rank: number | null) => ({ programId, programName: '', episodeNo: 1, episodeTitle: '', region: '', videoId: null, rank, menu: null });
+  expect(winnerPrograms({ ...place(null), appearances: [app('ttoganjip', 1), app('ttoganjip', 1), app('tasty_guys', null)] })).toEqual(['ttoganjip']);
 });

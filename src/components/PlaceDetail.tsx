@@ -5,7 +5,7 @@ import { Linking, Pressable, Share, StyleSheet, Text, View } from 'react-native'
 import { EMPTY_DETAILS, getPlaceDetails, type PlaceDetails } from '../api/details';
 import type { Place } from '../api/places';
 import { distanceMeters, formatDistance } from '../lib/geo';
-import { categoryLabel, episodeLabel, kakaoPlaceUrl, openDirections, videoUrl } from '../lib/links';
+import { categoryLabel, episodeLabel, kakaoPlaceUrl, openDirections, videoUrl, winnerPrograms } from '../lib/links';
 import { useLocationStore } from '../store/location';
 import { useSavedStore } from '../store/saved';
 import { font, radius, useTheme } from '../theme';
@@ -142,9 +142,6 @@ export function PlaceHeader({ place, distance, compact }: { place: Place; distan
     </View>
   );
 }
-
-/** 1등(rank=1)으로 나온 프로그램 id — 1등은 프로그램(또간집)마다의 개념이라 그 프로그램 뱃지에 붙인다 */
-const winnerPrograms = (place: Place) => [...new Set(place.appearances.filter((a) => a.rank === 1).map((a) => a.programId))];
 
 function InfoRow({ icon, text, onPress }: { icon: ComponentProps<typeof Ionicons>['name']; text: string | null | undefined; onPress?: () => void }) {
   const t = useTheme();

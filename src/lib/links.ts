@@ -38,3 +38,7 @@ export function kakaoPlaceUrl(p: Place): string | null {
   if (p.kakaoUrl) return p.kakaoUrl;
   return p.kakaoPlaceId ? `https://place.map.kakao.com/${p.kakaoPlaceId}` : null;
 }
+
+/** 1등(rank=1)으로 나온 프로그램 id — 1등은 프로그램(또간집)마다의 개념이라 그 프로그램 뱃지에 붙인다 */
+export const winnerPrograms = (place: Place): string[] =>
+  [...new Set(place.appearances.filter((a) => a.rank === 1).map((a) => a.programId))];
