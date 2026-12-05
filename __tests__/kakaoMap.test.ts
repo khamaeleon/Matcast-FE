@@ -1,4 +1,4 @@
-import { buildMapHtml, parseMapMessage, placesToMarkers, script } from '../src/lib/kakaoMap';
+import { buildMapHtml, CLUSTER_MIN_LEVEL, parseMapMessage, placesToMarkers, script } from '../src/lib/kakaoMap';
 import type { Place } from '../src/api/places';
 
 const place: Place = {
@@ -10,8 +10,14 @@ const place: Place = {
 describe('buildMapHtml', () => {
   it('카카오 SDK 를 JS 키로 autoload=false 로 불러온다', () => {
     const html = buildMapHtml('ab cd');
-    expect(html).toContain('//dapi.kakao.com/v2/maps/sdk.js?appkey=ab%20cd&autoload=false');
+    expect(html).toContain('//dapi.kakao.com/v2/maps/sdk.js?appkey=ab%20cd&libraries=clusterer&autoload=false');
     expect(html).toContain('kakao.maps.load(');
+  });
+
+  it('지도를 축소하면 가까운 핀을 묶어 개수로 보여 준다(클러스터, 누르면 확대)', () => {
+    const html = buildMapHtml('k');
+    expect(html).toContain('new kakao.maps.MarkerClusterer(');
+    expect(html).toContain(`minLevel:${CLUSTER_MIN_LEVEL}`);
   });
 });
 

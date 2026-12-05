@@ -7,6 +7,9 @@ import type { Place } from '../api/places';
  */
 export const MAP_BASE_URL = 'https://matcast.api.adpilot.co.kr';
 
+/** 이 지도 level 부터(숫자가 클수록 멀리) 가까운 핀을 묶어 개수로 보여 준다. 목록에서 고른 가게(level 3)·내 위치(level 5)는 낱개로 */
+export const CLUSTER_MIN_LEVEL = 6;
+
 export type MapMarker = { id: number; lat: number; lng: number; color: string; count: number };
 
 export type MapMessage =
@@ -36,7 +39,7 @@ export function parseMapMessage(data: string): MapMessage | null {
   }
 }
 
-/** WebView 에 넣을 지도 페이지. 핀은 프로그램 색 원(여러 프로그램이면 숫자), 내 위치는 파란 점. */
+/** WebView 에 넣을 지도 페이지. 핀은 프로그램 색 원(여러 프로그램이면 숫자), 축소하면 묶음 개수, 내 위치는 파란 점. */
 export function buildMapHtml(jsKey: string): string {
   return `<!DOCTYPE html><html><head>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
@@ -47,7 +50,7 @@ export function buildMapHtml(jsKey: string): string {
   .pin.on{transform:scale(1.25)}
   .me{width:16px;height:16px;border-radius:8px;background:#2D7BFF;border:3px solid #fff;box-shadow:0 0 0 6px rgba(45,123,255,.25)}
 </style>
-<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(jsKey)}&autoload=false"></script>
+<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(jsKey)}&libraries=clusterer&autoload=false"></script>
 </head><body><div id="map"></div><script>
 (function(){
   var post=function(m){window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify(m));};
@@ -56,16 +59,23 @@ export function buildMapHtml(jsKey: string): string {
   kakao.maps.load(function(){
     var map=new kakao.maps.Map(document.getElementById('map'),{center:new kakao.maps.LatLng(37.5663,126.9779),level:6});
     var pins={},overlays=[],me=null,selected=null;
+    // 축소하면 가까운 핀을 묶어 개수로(누르면 그 구역으로 확대). 개수에 따라 원 크기만 커진다.
+    var bubble=function(size,font){return{width:size+'px',height:size+'px',lineHeight:size+'px',borderRadius:(size/2)+'px',
+      background:'rgba(194,65,12,.88)',color:'#fff',textAlign:'center',font:'800 '+font+'px -apple-system,sans-serif',
+      border:'3px solid #fff',boxShadow:'0 1px 5px rgba(0,0,0,.3)',boxSizing:'border-box'};};
+    var clusterer=new kakao.maps.MarkerClusterer({map:map,averageCenter:true,minLevel:${CLUSTER_MIN_LEVEL},gridSize:70,minClusterSize:2,
+      calculator:[10,50,200],styles:[bubble(36,12),bubble(44,13),bubble(52,14),bubble(60,15)]});
     kakao.maps.event.addListener(map,'click',function(){post({type:'mapClick'});});
     window.setPlaces=function(list){
-      overlays.forEach(function(o){o.setMap(null);});overlays=[];pins={};
+      clusterer.clear();overlays=[];pins={};
       list.forEach(function(p){
         var el=document.createElement('div');el.className='pin';el.style.background=p.color;
         el.textContent=p.count>1?String(p.count):'';
         el.addEventListener('click',function(e){e.stopPropagation();post({type:'select',id:p.id});});
         var o=new kakao.maps.CustomOverlay({position:new kakao.maps.LatLng(p.lat,p.lng),content:el,yAnchor:0.5,clickable:true});
-        o.setMap(map);overlays.push(o);pins[p.id]=el;
+        overlays.push(o);pins[p.id]=el;
       });
+      clusterer.addMarkers(overlays);
       window.setSelected(selected);
     };
     window.setSelected=function(id){
