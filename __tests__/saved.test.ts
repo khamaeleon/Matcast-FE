@@ -32,3 +32,12 @@ it('깨진 저장값이면 기본값으로', async () => {
   await useSavedStore.getState().hydrate();
   expect(useSavedStore.getState()).toMatchObject({ saved: [], visited: [], radiusM: 1000, hydrated: true });
 });
+
+it('반경 필터는 기본으로 켜져 있고, 끄고 켤 수 있지만 기기에 저장하지는 않는다', async () => {
+  expect(useSavedStore.getState().radiusOn).toBe(true);
+  useSavedStore.getState().setRadiusOn(false);
+  expect(useSavedStore.getState().radiusOn).toBe(false);
+  await useSavedStore.getState().toggle('saved', 1);
+  expect(JSON.parse((await AsyncStorage.getItem(SAVED_KEY))!)).not.toHaveProperty('radiusOn');
+  useSavedStore.getState().setRadiusOn(true);
+});

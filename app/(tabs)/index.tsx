@@ -9,7 +9,7 @@ import { DragSheet } from '../../src/components/DragSheet';
 import { PlaceDetail, PlaceHeader } from '../../src/components/PlaceDetail';
 import { SearchBar } from '../../src/components/SearchBar';
 import { filterPlaces, sortPlaces } from '../../src/lib/filter';
-import { distanceMeters, formatDistance } from '../../src/lib/geo';
+import { distanceMeters, formatDistance, radiusLabel } from '../../src/lib/geo';
 import { placesToMarkers, type MapMessage } from '../../src/lib/kakaoMap';
 import { useLocationStore } from '../../src/store/location';
 import { useMapFocusStore } from '../../src/store/mapFocus';
@@ -22,7 +22,6 @@ const KAKAO_JS_KEY = (process.env.EXPO_PUBLIC_KAKAO_JS_KEY ?? '').trim();
 const FOCUS_LEVEL = 3;
 /** 접힌 시트에서 손잡이 아래 남기는 여백 */
 const SHEET_PEEK_GAP = 14;
-const radiusLabel = (m: number) => (m >= 1000 ? `반경 ${m / 1000}km` : `반경 ${m}m`);
 
 /**
  * 지도 탭: 검색·프로그램·반경 필터, 핀, 하단 시트.
@@ -33,12 +32,11 @@ export default function MapScreen() {
   const map = useRef<KakaoMapHandle>(null);
   const { places, programs, status, load } = usePlacesStore();
   const { me, locate } = useLocationStore();
-  const radiusM = useSavedStore((s) => s.radiusM);
+  const { radiusM, radiusOn: useRadius, setRadiusOn: setUseRadius } = useSavedStore();
   const [ready, setReady] = useState(false);
   const [mapError, setMapError] = useState<string | null>(KAKAO_JS_KEY ? null : '카카오 JS 키가 설정되지 않았어요');
   const [query, setQuery] = useState('');
   const [programId, setProgramId] = useState<string | null>(null);
-  const [useRadius, setUseRadius] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [screenH, setScreenH] = useState(0);
@@ -156,7 +154,7 @@ export default function MapScreen() {
                 </Pressable>
               </View>
               {sheetPlace ? <PlaceHeader place={sheetPlace} distance={dist(sheetPlace)} /> : (
-                <Text style={[styles.empty, { color: t.sub }]}>{status === 'loading' ? '불러오는 중…' : '조건에 맞는 가게가 없어요'}</Text>
+                <Text style={[styles.empty, { color: t.sub }]}>{status === 'loading' ? '불러오는 중…' : useRadius && me ? `${radiusLabel(radiusM)} 안에 가게가 없어요 · 반경 칩을 끄면 전체가 보여요` : '조건에 맞는 가게가 없어요'}</Text>
               )}
             </View>
           }

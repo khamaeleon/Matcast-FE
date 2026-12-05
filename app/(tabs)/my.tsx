@@ -58,7 +58,7 @@ export default function MyScreen() {
 
       <Text style={[styles.section, { color: t.sub }]}>설정</Text>
       <View style={[styles.row, { borderColor: t.line }]}>
-        <Text style={[styles.rowLabel, { color: t.text }]}>지도 반경</Text>
+        <Text style={[styles.rowLabel, { color: t.text }]}>검색 반경</Text>
         <View style={styles.radius}>
           {RADIUS_OPTIONS.map((m) => <Chip key={m} label={radiusText(m)} on={radiusM === m} onPress={() => setRadius(m)} />)}
         </View>

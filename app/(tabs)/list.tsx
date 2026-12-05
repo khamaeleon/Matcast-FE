@@ -7,8 +7,9 @@ import { showOnMap } from '../../src/lib/nav';
 import { ScreenTitle } from '../../src/components/ScreenTitle';
 import { SearchBar } from '../../src/components/SearchBar';
 import { filterPlaces, sortPlaces, type PlaceSort } from '../../src/lib/filter';
-import { distanceMeters, formatDistance } from '../../src/lib/geo';
+import { distanceMeters, formatDistance, radiusLabel } from '../../src/lib/geo';
 import { useLocationStore } from '../../src/store/location';
+import { useSavedStore } from '../../src/store/saved';
 import { usePlacesStore } from '../../src/store/places';
 import { font, useTheme } from '../../src/theme';
 
@@ -20,7 +21,11 @@ export default function ListScreen() {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<PlaceSort>('distance');
 
-  const rows = useMemo(() => sortPlaces(filterPlaces(places, { query }), sort, me), [places, query, sort, me]);
+  const { radiusM, radiusOn, setRadiusOn } = useSavedStore();
+  const rows = useMemo(
+    () => sortPlaces(filterPlaces(places, { query, radiusM: radiusOn ? radiusM : null, me }), sort, me),
+    [places, query, radiusOn, radiusM, sort, me],
+  );
 
   return (
     <View style={[styles.root, { backgroundColor: t.bg, paddingTop: 12 }]}>
@@ -30,9 +35,10 @@ export default function ListScreen() {
         <View style={styles.chips}>
           <Chip label="가까운 순" on={sort === 'distance'} onPress={() => setSort('distance')} />
           <Chip label="최신 회차 순" on={sort === 'recent'} onPress={() => setSort('recent')} />
+          {me ? <Chip label={radiusLabel(radiusM)} on={radiusOn} onPress={() => setRadiusOn(!radiusOn)} /> : null}
         </View>
         <Text style={[styles.meta, { color: t.sub }]}>
-          {me ? '내 위치 기준' : '위치를 모르면 거리 순 정렬이 되지 않아요'} · {rows.length}곳
+          {me ? (radiusOn ? `내 위치에서 ${radiusLabel(radiusM).replace('반경 ', '')} 안` : '내 위치 기준 · 전체 거리') : '위치를 모르면 반경 검색과 거리 순 정렬이 되지 않아요'} · {rows.length}곳
         </Text>
       </View>
       <FlatList

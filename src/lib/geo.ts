@@ -19,3 +19,6 @@ export function formatDistance(m: number | null): string | null {
   if (m < 1000) return `${Math.round(m / 10) * 10}m`;
   return `${(m / 1000).toFixed(1)}km`;
 }
+
+/** 반경 칩 이름: 1000 → "반경 1km", 500 → "반경 500m" */
+export const radiusLabel = (m: number) => (m >= 1000 ? `반경 ${m / 1000}km` : `반경 ${m}m`);
