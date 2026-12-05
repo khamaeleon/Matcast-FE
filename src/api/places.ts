@@ -25,6 +25,10 @@ export type Place = {
   lng: number;
   phone: string | null;
   kakaoPlaceId: string | null;
+  /** 카카오 업종 분류 '음식점 > 한식 > 곱창,막창' (서버 002 이전 캐시에는 없음) */
+  category?: string | null;
+  /** 카카오맵 장소 페이지 (영업시간·메뉴·사진은 여기서) */
+  kakaoUrl?: string | null;
   programs: ProgramBadge[];
   appearances: Appearance[];
 };

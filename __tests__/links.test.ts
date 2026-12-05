@@ -12,3 +12,16 @@ it('카카오 장소 id 가 있으면 카카오맵 장소 페이지', () =>
 it('없으면 geo: 좌표 + 이름(인코딩)', () =>
   expect(directionsUrl(place(null))).toBe('geo:37.56,127.01?q=%EB%AA%A9%ED%8F%AC%ED%9A%8C%EA%B4%80%20%EA%B3%B1%EC%B0%BD'));
 it('대체 주소는 항상 geo:', () => expect(fallbackDirectionsUrl(place('12345'))).toMatch(/^geo:37\.56,127\.01\?q=/));
+
+import { categoryLabel, kakaoPlaceUrl } from '../src/lib/links';
+
+it('업종 분류는 마지막 단계만 짧게(쉼표는 ·)', () => {
+  expect(categoryLabel('음식점 > 한식 > 육류,고기 > 곱창,막창')).toBe('곱창·막창');
+  expect(categoryLabel(null)).toBeNull();
+  expect(categoryLabel(undefined)).toBeNull();
+});
+it('카카오맵 장소 페이지: 서버 값이 있으면 그것, 없으면 장소 id 로', () => {
+  expect(kakaoPlaceUrl({ ...place('9'), kakaoUrl: 'https://place.map.kakao.com/9' })).toBe('https://place.map.kakao.com/9');
+  expect(kakaoPlaceUrl(place('12345'))).toBe('https://place.map.kakao.com/12345');
+  expect(kakaoPlaceUrl(place(null))).toBeNull();
+});

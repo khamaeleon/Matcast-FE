@@ -19,3 +19,16 @@ export async function openDirections(p: Place) {
     await Linking.openURL(fallbackDirectionsUrl(p)).catch(() => {});
   }
 }
+
+/** '음식점 > 한식 > 육류,고기 > 곱창,막창' → '곱창·막창' */
+export function categoryLabel(category: string | null | undefined): string | null {
+  if (!category) return null;
+  const last = category.split('>').pop()?.trim();
+  return last ? last.replace(/,/g, '·') : null;
+}
+
+/** 카카오맵 장소 페이지 — 영업시간·메뉴·사진은 공식 API 에 없어서 이 페이지로 안내한다 */
+export function kakaoPlaceUrl(p: Place): string | null {
+  if (p.kakaoUrl) return p.kakaoUrl;
+  return p.kakaoPlaceId ? `https://place.map.kakao.com/${p.kakaoPlaceId}` : null;
+}

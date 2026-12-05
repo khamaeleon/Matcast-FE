@@ -1,0 +1,11 @@
+/** 끌어올리는 시트의 위치 계산 (순수 함수). offset = 접힌 위치에서 위로 올라간 거리, 0 ~ range */
+
+const FLICK = 0.5; // px/ms — 이보다 빠르게 튕기면 방향대로
+
+export function snapExpanded({ offset, velocityY, range }: { offset: number; velocityY: number; range: number }): boolean {
+  if (velocityY < -FLICK) return true;
+  if (velocityY > FLICK) return false;
+  return offset > range / 2;
+}
+
+export const clampOffset = (offset: number, range: number) => Math.min(Math.max(offset, 0), range);
