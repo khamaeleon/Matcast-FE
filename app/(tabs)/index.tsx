@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -8,7 +7,7 @@ import { LocateButton } from '../../src/components/LocateButton';
 import { DragSheet } from '../../src/components/DragSheet';
 import { PlaceDetail, PlaceHeader } from '../../src/components/PlaceDetail';
 import { SearchBar } from '../../src/components/SearchBar';
-import { filterPlaces, sortPlaces } from '../../src/lib/filter';
+import { filterPlaces } from '../../src/lib/filter';
 import { distanceMeters, formatDistance } from '../../src/lib/geo';
 import { placesToMarkers, type MapMessage } from '../../src/lib/kakaoMap';
 import { useLocationStore } from '../../src/store/location';
@@ -24,7 +23,7 @@ const SHEET_PEEK_GAP = 14;
 
 /**
  * 지도 탭: 검색·프로그램·반경 필터, 핀, 하단 시트.
- * 시트에는 고른 핀(없으면 가장 가까운 가게)이 보이고, 끌어올리면 가게 상세(PlaceDetail)가 펼쳐진다.
+ * 핀을 누르면 그 가게가 선택돼 하단 시트가 나오고(끌어올리면 가게 상세), 지도의 다른 곳을 누르면 선택이 풀리고 시트가 사라진다.
  */
 export default function MapScreen() {
   const t = useTheme();
@@ -50,7 +49,6 @@ export default function MapScreen() {
     for (const p of places) for (const b of p.programs) if (!m.has(b.id)) m.set(b.id, b.color);
     return m;
   }, [places]);
-  const nearest = useMemo(() => sortPlaces(visible, 'distance', me)[0] ?? null, [visible, me]);
 
   useEffect(() => {
     if (ready) map.current?.run('setPlaces', placesToMarkers(visible));
@@ -98,15 +96,13 @@ export default function MapScreen() {
   }, [me, locate, ready]);
 
   const selected = visible.find((p) => p.id === selectedId) ?? null;
-  const sheetPlace = selected ?? nearest;
   const dist = (p: { lat: number; lng: number }) => (me ? formatDistance(distanceMeters(me, p)) : null);
   const banner = mapError ?? (status === 'error' ? '맛집 정보를 불러오지 못했어요' : null);
-  // 접힌 시트는 손잡이(요약 + 가게 이름·업종·주소)까지만 보이게, 그 높이를 재서 쓴다
-  const COLLAPSED = headerH > 0 ? headerH + SHEET_PEEK_GAP : 150;
+  // 가게를 고르면 하단 시트가 나온다. 접힌 시트는 가게 이름·업종·주소까지만 보이게, 그 높이를 재서 쓴다
+  const COLLAPSED = headerH > 0 ? headerH + SHEET_PEEK_GAP : 120;
   const expandedH = Math.max(screenH - 64, COLLAPSED);
-  const summary = me
-    ? `주변 방송 맛집 ${visible.length}곳`
-    : `방송 맛집 ${visible.length}곳`;
+  // 시트가 없을 때 검색·필터 결과가 비면 위쪽에 알려 준다
+  const emptyNotice = status === 'ready' && visible.length === 0 ? '조건에 맞는 가게가 없어요' : null;
 
   return (
     <View style={[styles.root, { backgroundColor: t.bg }]} onLayout={(e) => setScreenH(e.nativeEvent.layout.height)}>
@@ -136,33 +132,29 @@ export default function MapScreen() {
               </Pressable>
             ) : null}
           </View>
+        ) : emptyNotice ? (
+          <View style={[styles.banner, { backgroundColor: t.card }]}>
+            <Text style={[styles.bannerText, { color: t.sub, flex: 1 }]}>{emptyNotice}</Text>
+          </View>
         ) : null}
       </View>
 
-      <LocateButton onPress={onLocate} bottom={COLLAPSED + 16} />
+      <LocateButton onPress={onLocate} bottom={selected ? COLLAPSED + 16 : 16} />
 
-      {screenH > 0 ? (
+      {screenH > 0 && selected ? (
         <DragSheet
           collapsedHeight={COLLAPSED}
           onHeaderHeight={setHeaderH}
           expandedHeight={expandedH}
-          expanded={expanded && sheetPlace !== null}
-          onExpandedChange={(v) => setExpanded(v && sheetPlace !== null)}
+          expanded={expanded}
+          onExpandedChange={setExpanded}
           header={
             <View style={styles.sheetHeader}>
-              <View style={styles.sheetHead}>
-                <Text style={[styles.sheetTitle, { color: t.sub }]}>{selected ? '선택한 가게' : summary}</Text>
-                <Pressable onPress={() => router.navigate('/list')} hitSlop={10} accessibilityRole="link">
-                  <Text style={[styles.more, { color: t.sub }]}>목록으로</Text>
-                </Pressable>
-              </View>
-              {sheetPlace ? <PlaceHeader place={sheetPlace} distance={dist(sheetPlace)} compact /> : (
-                <Text style={[styles.empty, { color: t.sub }]}>{status === 'loading' ? '불러오는 중…' : '조건에 맞는 가게가 없어요'}</Text>
-              )}
+              <PlaceHeader place={selected} distance={dist(selected)} compact />
             </View>
           }
         >
-          {sheetPlace ? <PlaceDetail place={sheetPlace} showHeader={false} /> : null}
+          <PlaceDetail place={selected} showHeader={false} />
         </DragSheet>
       ) : null}
     </View>
@@ -177,8 +169,4 @@ const styles = StyleSheet.create({
   banner: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, elevation: 6 },
   bannerText: { fontSize: 14, fontWeight: '600' },
   sheetHeader: { gap: 6, paddingBottom: 2 },
-  sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  sheetTitle: { fontSize: font.small, fontWeight: '700' },
-  more: { fontSize: font.small, fontWeight: '600' },
-  empty: { fontSize: font.small, paddingVertical: 20 },
 });
