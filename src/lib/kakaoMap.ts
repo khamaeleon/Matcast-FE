@@ -66,8 +66,6 @@ export function buildMapHtml(jsKey: string): string {
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>
   html,body,#map{margin:0;padding:0;width:100%;height:100%}
-  /* 지도 바탕(타일 그림)만 흑백으로 — 색은 가게 핀에만 남긴다(시안 E). 핀·묶음은 그림(img)이 아니라 영향 없음 */
-  #map img{filter:grayscale(1) contrast(.92) brightness(1.05)}
   body{font-family:-apple-system,'Noto Sans KR',sans-serif}
   /* 핀(A안): 물방울 + 프로그램 첫 글자, +N(다른 프로그램), 1등 왕관. 고르면 핀은 그대로 두고 위에 이름표만 */
   .pin{position:relative;display:flex;flex-direction:column;align-items:center;padding:10px 14px 4px}

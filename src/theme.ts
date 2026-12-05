@@ -4,21 +4,21 @@ import { useThemeStore, type ThemeMode } from './store/theme';
  * 색·글자 크기·모서리를 여기 한 곳에 모은다. 디자인·테마를 바꿀 때는 이 파일만 고치면 된다.
  * (화면 코드에는 색 값을 직접 쓰지 않는다)
  * 디자인: 캔버스 시안 E — 진한 잉크색 굵은 글씨 + 메인색 하나, 회색 지도 위에 떠 있는 흰 카드.
- * 메인색(brand)은 '노른자' 노랑: 버튼·고른 항목처럼 채우는 데만 쓰고, 그 위 글자는 잉크색(onBrand).
- * accent 는 흰 바탕에서도 읽히는 진한 호박색(링크·강조 글자).
+ * 메인색(brand)은 주황: 버튼·고른 항목처럼 채우는 데만 쓰고, 그 위 글자는 잉크색(onBrand — 흰 글자보다 잘 읽힘).
+ * accent 는 흰 바탕에서도 읽히는 진한 주황(링크·강조 글자).
  * 테마는 화이트·다크 두 가지, MY 탭에서 고른다 → store/theme. 기본은 화이트.
  */
 const white = {
   bg: '#FFFFFF', card: '#FFFFFF', soft: '#F3F4F7', text: '#15122E', sub: '#6B6F80', line: '#ECEDF1',
-  brand: '#FFC226', onBrand: '#15122E', brandSoft: '#FFF6DA', brandLine: '#F0A800',
-  accent: '#A85200', accentSoft: '#FFF6DA', onAccent: '#FFFFFF', info: '#2F55D4', infoSoft: '#EEF2FF',
+  brand: '#FF7A1F', onBrand: '#15122E', brandSoft: '#FFF0E3', brandLine: '#F26A0A',
+  accent: '#B84A00', accentSoft: '#FFF0E3', onAccent: '#FFFFFF', info: '#2F55D4', infoSoft: '#EEF2FF',
   win: '#FFD24A', onWin: '#15122E', danger: '#D93838', chip: '#FFFFFF', chipOn: '#15122E', onChipOn: '#FFFFFF',
   me: '#7B61FF', shadow: '#15122E',
 };
 const dark: typeof white = {
   bg: '#0F0E17', card: '#1A1926', soft: '#232232', text: '#F4F3F8', sub: '#A3A1B3', line: '#2C2B3B',
-  brand: '#FFC93D', onBrand: '#15122E', brandSoft: '#3A2F12', brandLine: '#FFC93D',
-  accent: '#FFC93D', accentSoft: '#3A2F12', onAccent: '#FFFFFF', info: '#8EA6FF', infoSoft: '#1E2640',
+  brand: '#FF8A3D', onBrand: '#15122E', brandSoft: '#3A2414', brandLine: '#FF8A3D',
+  accent: '#FF9A55', accentSoft: '#3A2414', onAccent: '#FFFFFF', info: '#8EA6FF', infoSoft: '#1E2640',
   win: '#FFD24A', onWin: '#15122E', danger: '#FF6B6B', chip: '#1A1926', chipOn: '#F4F3F8', onChipOn: '#15122E',
   me: '#9C88FF', shadow: '#000000',
 };
