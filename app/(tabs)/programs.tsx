@@ -43,6 +43,8 @@ export default function ProgramsScreen() {
     return (
       <View style={[styles.root, { backgroundColor: t.bg, paddingTop: 12 }]}>
         <FlatList
+          // 카드(2열)와 회차 목록(1열)은 다른 목록 — key 가 같으면 RN 이 같은 FlatList 로 보고 열 수를 바꾸다 오류가 난다
+          key="cards"
           data={cards}
           keyExtractor={(c) => c.id}
           numColumns={2}
@@ -68,6 +70,7 @@ export default function ProgramsScreen() {
   return (
     <View style={[styles.root, { backgroundColor: t.bg, paddingTop: 12 }]}>
       <FlatList
+        key={`episodes-${program.id}`}
         data={episodes}
         keyExtractor={(e) => String(e.episodeNo)}
         contentContainerStyle={styles.content}
