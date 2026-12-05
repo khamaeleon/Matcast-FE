@@ -1,4 +1,4 @@
-import { directionsUrl, fallbackDirectionsUrl, videoUrl } from '../src/lib/links';
+import { directionsUrl, episodeLabel, episodeNo, fallbackDirectionsUrl, videoUrl } from '../src/lib/links';
 import type { Place } from '../src/api/places';
 
 const place = (kakaoPlaceId: string | null): Place => ({
@@ -24,4 +24,13 @@ it('카카오맵 장소 페이지: 서버 값이 있으면 그것, 없으면 장
   expect(kakaoPlaceUrl({ ...place('9'), kakaoUrl: 'https://place.map.kakao.com/9' })).toBe('https://place.map.kakao.com/9');
   expect(kakaoPlaceUrl(place('12345'))).toBe('https://place.map.kakao.com/12345');
   expect(kakaoPlaceUrl(place(null))).toBeNull();
+});
+
+describe('회차 표시', () => {
+  it('회차 번호와 지역', () => expect(episodeLabel({ episodeNo: 112, region: '신당' })).toBe('EP.112 신당'));
+  it('0회는 회차 정보가 없는 묶음', () => expect(episodeLabel({ episodeNo: 0, region: '회차 미확인' })).toBe('회차 미확인'));
+  it('짧게: 번호만', () => {
+    expect(episodeNo({ episodeNo: 7 })).toBe('EP.7');
+    expect(episodeNo({ episodeNo: 0 })).toBe('미확인');
+  });
 });

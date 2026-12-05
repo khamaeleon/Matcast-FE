@@ -5,7 +5,7 @@ import { PlaceRow } from '../../src/components/PlaceRow';
 import { ScreenTitle } from '../../src/components/ScreenTitle';
 import { episodesOf, programSummaries } from '../../src/lib/episodes';
 import { distanceMeters, formatDistance } from '../../src/lib/geo';
-import { videoUrl } from '../../src/lib/links';
+import { episodeNo, videoUrl } from '../../src/lib/links';
 import { useLocationStore } from '../../src/store/location';
 import { usePlacesStore } from '../../src/store/places';
 import { font, radius, useTheme } from '../../src/theme';
@@ -54,14 +54,16 @@ export default function ProgramsScreen() {
           return (
             <View style={[styles.ep, { borderColor: t.line }]}>
               <Pressable onPress={() => setOpenEp(open ? null : e.episodeNo)} style={styles.epHead} accessibilityRole="button" accessibilityState={{ expanded: open }}>
-                <Text style={[styles.epNo, { color: t.accent }]}>EP.{e.episodeNo}</Text>
+                <Text style={[styles.epNo, { color: t.accent }]}>{episodeNo(e)}</Text>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={[styles.epRegion, { color: t.text }]}>{e.region}</Text>
                   <Text style={[styles.cardSub, { color: t.sub }]}>{e.winner ? `1등 ${e.winner} · ` : ''}가게 {e.placeIds.length}곳</Text>
                 </View>
-                <Pressable onPress={() => Linking.openURL(videoUrl(e.videoId))} hitSlop={8} accessibilityLabel={`EP.${e.episodeNo} 영상 보기`}>
-                  <Text style={[styles.video, { color: t.sub }]}>영상</Text>
-                </Pressable>
+                {e.videoId ? (
+                  <Pressable onPress={() => Linking.openURL(videoUrl(e.videoId!))} hitSlop={8} accessibilityLabel={`${episodeNo(e)} 영상 보기`}>
+                    <Text style={[styles.video, { color: t.sub }]}>영상</Text>
+                  </Pressable>
+                ) : null}
               </Pressable>
               {open ? epPlaces.map((p) => <PlaceRow key={p.id} place={p} distance={me ? formatDistance(distanceMeters(me, p)) : null} />) : null}
             </View>

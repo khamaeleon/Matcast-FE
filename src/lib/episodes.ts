@@ -5,7 +5,7 @@ export type EpisodeSummary = {
   episodeNo: number;
   region: string;
   episodeTitle: string;
-  videoId: string;
+  videoId: string | null;
   placeIds: number[];
   winner: string | null;
 };

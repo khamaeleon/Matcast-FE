@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Place } from '../api/places';
+import { episodeLabel } from '../lib/links';
 import { openPlace } from '../lib/nav';
 import { font, useTheme } from '../theme';
 import { ProgramBadges } from './ProgramBadges';
@@ -11,7 +12,7 @@ export function PlaceRow({ place, distance, onPress }: { place: Place; distance:
   const t = useTheme();
   const a = place.appearances[0];
   const won = place.appearances.some((x) => x.rank === 1);
-  const sub = a ? [`EP.${a.episodeNo} ${a.region}`, a.menu].filter(Boolean).join(' · ') : (place.address ?? '');
+  const sub = a ? [episodeLabel(a), a.menu].filter(Boolean).join(' · ') : (place.address ?? '');
   return (
       <Pressable onPress={onPress ?? (() => openPlace(place.id))} style={[styles.row, { borderColor: t.line }]} accessibilityRole="link">
         <View style={{ flex: 1, gap: 4 }}>

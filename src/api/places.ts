@@ -12,7 +12,8 @@ export type Appearance = {
   episodeNo: number;
   episodeTitle: string;
   region: string;
-  videoId: string;
+  /** 영상 링크가 없는 회차도 있다(옛 TV 회차 등) */
+  videoId: string | null;
   rank: number | null;
   menu: string | null;
 };

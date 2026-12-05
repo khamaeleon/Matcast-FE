@@ -4,6 +4,12 @@ import type { Place } from '../api/places';
 
 export const videoUrl = (videoId: string) => `https://www.youtube.com/watch?v=${videoId}`;
 
+/** 회차 번호 짧게. 0회는 회차를 모르는 가게들을 모아 둔 묶음이다 */
+export const episodeNo = (e: { episodeNo: number }) => (e.episodeNo > 0 ? `EP.${e.episodeNo}` : '미확인');
+/** 회차 + 지역 ('EP.112 신당'), 0회는 '회차 미확인' */
+export const episodeLabel = (e: { episodeNo: number; region: string }) =>
+  e.episodeNo > 0 ? `EP.${e.episodeNo} ${e.region}` : '회차 미확인';
+
 /** 기기 기본 지도 앱(geo: 링크) */
 export const fallbackDirectionsUrl = (p: Place) => `geo:${p.lat},${p.lng}?q=${encodeURIComponent(p.name)}`;
 

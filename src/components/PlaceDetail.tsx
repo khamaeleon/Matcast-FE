@@ -5,7 +5,7 @@ import { Linking, Pressable, Share, StyleSheet, Text, View } from 'react-native'
 import { EMPTY_DETAILS, getPlaceDetails, type PlaceDetails } from '../api/details';
 import type { Place } from '../api/places';
 import { distanceMeters, formatDistance } from '../lib/geo';
-import { categoryLabel, kakaoPlaceUrl, openDirections, videoUrl } from '../lib/links';
+import { categoryLabel, episodeLabel, kakaoPlaceUrl, openDirections, videoUrl } from '../lib/links';
 import { useLocationStore } from '../store/location';
 import { useSavedStore } from '../store/saved';
 import { font, radius, useTheme } from '../theme';
@@ -75,14 +75,15 @@ export function PlaceDetail({ place, showHeader = true }: { place: Place; showHe
 
       <Text style={[styles.h2, { color: t.text }]}>나온 방송</Text>
       {place.appearances.map((a) => (
-        <Pressable key={`${a.programId}-${a.episodeNo}`} onPress={() => Linking.openURL(videoUrl(a.videoId))}
-          style={[styles.episode, { borderColor: t.line }]} accessibilityRole="link">
-          <View style={[styles.thumb, { backgroundColor: t.text }]}>
-            <Ionicons name="play" size={20} color={t.bg} />
+        <Pressable key={`${a.programId}-${a.episodeNo}`} disabled={!a.videoId}
+          onPress={() => a.videoId && Linking.openURL(videoUrl(a.videoId))}
+          style={[styles.episode, { borderColor: t.line }]} accessibilityRole={a.videoId ? 'link' : 'text'}>
+          <View style={[styles.thumb, { backgroundColor: a.videoId ? t.text : t.soft }]}>
+            <Ionicons name={a.videoId ? 'play' : 'tv-outline'} size={20} color={a.videoId ? t.bg : t.sub} />
           </View>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={[styles.epTitle, { color: t.text }]}>{a.programName} EP.{a.episodeNo} · {a.region}</Text>
-            <Text style={[styles.sub, { color: t.sub }]}>{[a.rank === 1 ? '1등' : null, a.menu].filter(Boolean).join(' · ') || '영상 보기'}</Text>
+            <Text style={[styles.epTitle, { color: t.text }]}>{a.programName} · {episodeLabel(a)}</Text>
+            <Text style={[styles.sub, { color: t.sub }]}>{[a.rank === 1 ? '1등' : null, a.menu].filter(Boolean).join(' · ') || (a.videoId ? '영상 보기' : '')}</Text>
           </View>
         </Pressable>
       ))}
