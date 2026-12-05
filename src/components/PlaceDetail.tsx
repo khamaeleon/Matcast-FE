@@ -1,13 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
-import type { ComponentProps } from 'react';
+import { useEffect, useState, type ComponentProps } from 'react';
 import { Linking, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
+import { EMPTY_DETAILS, getPlaceDetails, type PlaceDetails } from '../api/details';
 import type { Place } from '../api/places';
 import { distanceMeters, formatDistance } from '../lib/geo';
 import { categoryLabel, kakaoPlaceUrl, openDirections, videoUrl } from '../lib/links';
 import { useLocationStore } from '../store/location';
 import { useSavedStore } from '../store/saved';
 import { font, radius, useTheme } from '../theme';
+import { IconAction } from './IconAction';
+import { PhotoStrip } from './PhotoStrip';
 import { ProgramBadges } from './ProgramBadges';
 import { WinBadge } from './WinBadge';
 
@@ -24,46 +27,48 @@ export function PlaceDetail({ place, showHeader = true }: { place: Place; showHe
   const dist = me ? formatDistance(distanceMeters(me, place)) : null;
   const kakaoUrl = kakaoPlaceUrl(place);
   const share = () => Share.share({ message: [place.name, place.address, kakaoUrl].filter(Boolean).join('\n') });
+  const [extra, setExtra] = useState<PlaceDetails>(EMPTY_DETAILS);
+  useEffect(() => {
+    let alive = true;
+    setExtra(EMPTY_DETAILS);
+    getPlaceDetails(place.id).then((d) => alive && setExtra(d));
+    return () => {
+      alive = false;
+    };
+  }, [place.id]);
 
   return (
     <View style={styles.wrap}>
       {showHeader ? <PlaceHeader place={place} distance={dist} /> : null}
 
-      <View style={styles.actions}>
-        <Pressable onPress={() => openDirections(place)} style={[styles.btn, styles.primary, { backgroundColor: t.accent }]}>
-          <Text style={[styles.btnText, { color: t.onAccent }]}>길찾기</Text>
-        </Pressable>
-        <Pressable disabled={!place.phone} onPress={() => place.phone && Linking.openURL(`tel:${place.phone}`)}
-          style={[styles.btn, { borderColor: t.line, opacity: place.phone ? 1 : 0.4 }]} accessibilityLabel={place.phone ? `전화 ${place.phone}` : '전화번호 없음'}>
-          <Text style={[styles.btnText, { color: t.text }]}>전화</Text>
-        </Pressable>
-        <Pressable onPress={share} style={[styles.btn, { borderColor: t.line }]}>
-          <Text style={[styles.btnText, { color: t.text }]}>공유</Text>
-        </Pressable>
+      <View style={styles.icons}>
+        <IconAction icon="navigate" label="길찾기" primary onPress={() => openDirections(place)} />
+        <IconAction icon="call-outline" label={place.phone ? `전화 ${place.phone}` : '전화번호 없음'} disabled={!place.phone}
+          onPress={() => place.phone && Linking.openURL(`tel:${place.phone}`)} />
+        <IconAction icon="share-social-outline" label="공유" onPress={share} />
+        <IconAction icon={isSaved ? 'bookmark' : 'bookmark-outline'} label={isSaved ? '가고 싶어요 취소' : '가고 싶어요'}
+          active={isSaved} onPress={() => toggle('saved', place.id)} />
+        <IconAction icon={isVisited ? 'checkmark-circle' : 'checkmark-circle-outline'} label={isVisited ? '가봤어요 취소' : '가봤어요'}
+          active={isVisited} activeColor={t.info} onPress={() => toggle('visited', place.id)} />
       </View>
 
-      <View style={styles.actions}>
-        <Pressable onPress={() => toggle('saved', place.id)} accessibilityState={{ selected: isSaved }}
-          style={[styles.btn, { borderColor: isSaved ? t.accent : t.line, backgroundColor: isSaved ? t.accentSoft : 'transparent' }]}>
-          <Ionicons name={isSaved ? 'bookmark' : 'bookmark-outline'} size={18} color={isSaved ? t.accent : t.text} />
-          <Text style={[styles.btnText, { color: t.text }]}>가고 싶어요</Text>
-        </Pressable>
-        <Pressable onPress={() => toggle('visited', place.id)} accessibilityState={{ selected: isVisited }}
-          style={[styles.btn, { borderColor: isVisited ? t.info : t.line, backgroundColor: isVisited ? t.infoSoft : 'transparent' }]}>
-          <Ionicons name={isVisited ? 'checkmark-circle' : 'checkmark-circle-outline'} size={18} color={isVisited ? t.info : t.text} />
-          <Text style={[styles.btnText, { color: t.text }]}>가봤어요</Text>
-        </Pressable>
-      </View>
+      <PhotoStrip photos={extra.photos} />
 
       <Text style={[styles.h2, { color: t.text }]}>가게 정보</Text>
       <View style={[styles.info, { borderColor: t.line }]}>
         <InfoRow icon="restaurant-outline" text={place.category?.replace(/ > /g, ' › ') ?? null} />
         <InfoRow icon="location-outline" text={place.address} />
         <InfoRow icon="call-outline" text={place.phone} onPress={place.phone ? () => Linking.openURL(`tel:${place.phone}`) : undefined} />
+        {extra.openingHours ? (
+          <View style={[styles.infoRow, { alignItems: 'flex-start', paddingVertical: 10 }]}>
+            <Ionicons name="time-outline" size={18} color={t.sub} />
+            <Text style={[styles.infoText, { color: t.text, lineHeight: 21 }]}>{extra.openingHours.join('\n')}</Text>
+          </View>
+        ) : null}
         {kakaoUrl ? (
           <Pressable onPress={() => Linking.openURL(kakaoUrl)} style={styles.infoRow} accessibilityRole="link">
-            <Ionicons name="time-outline" size={18} color={t.sub} />
-            <Text style={[styles.infoText, { color: t.accent, fontWeight: '700' }]}>영업시간·메뉴·사진은 카카오맵에서 보기</Text>
+            <Ionicons name="open-outline" size={18} color={t.sub} />
+            <Text style={[styles.infoText, { color: t.accent, fontWeight: '700' }]}>{extra.openingHours ? '메뉴·리뷰는 카카오맵에서 보기' : '영업시간·메뉴는 카카오맵에서 보기'}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -128,10 +133,7 @@ const styles = StyleSheet.create({
   badges: { flexDirection: 'row', gap: 6, alignItems: 'center' },
   name: { fontSize: 24, fontWeight: '900' },
   sub: { fontSize: font.small },
-  actions: { flexDirection: 'row', gap: 8 },
-  btn: { flex: 1, minHeight: 50, borderRadius: radius.button, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  primary: { borderWidth: 0 },
-  btnText: { fontSize: 14, fontWeight: '700' },
+  icons: { flexDirection: 'row', justifyContent: 'space-between' },
   h2: { fontSize: font.h2, fontWeight: '700' },
   info: { borderWidth: 1, borderRadius: radius.button, paddingHorizontal: 14, paddingVertical: 4 },
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
