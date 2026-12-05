@@ -1,7 +1,7 @@
-import { Link } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Place } from '../api/places';
+import { openPlace } from '../lib/nav';
 import { font, useTheme } from '../theme';
 import { ProgramBadges } from './ProgramBadges';
 import { WinBadge } from './WinBadge';
@@ -13,8 +13,7 @@ export function PlaceRow({ place, distance }: { place: Place; distance: string |
   const won = place.appearances.some((x) => x.rank === 1);
   const sub = a ? [`EP.${a.episodeNo} ${a.region}`, a.menu].filter(Boolean).join(' · ') : (place.address ?? '');
   return (
-    <Link href={{ pathname: '/place/[id]', params: { id: String(place.id) } }} asChild>
-      <Pressable style={[styles.row, { borderColor: t.line }]} accessibilityRole="link">
+      <Pressable onPress={() => openPlace(place.id)} style={[styles.row, { borderColor: t.line }]} accessibilityRole="link">
         <View style={{ flex: 1, gap: 4 }}>
           <View style={styles.badges}>
             <ProgramBadges programs={place.programs} />
@@ -25,7 +24,6 @@ export function PlaceRow({ place, distance }: { place: Place; distance: string |
         </View>
         {distance ? <Text style={[styles.dist, { color: t.text }]}>{distance}</Text> : null}
       </Pressable>
-    </Link>
   );
 }
 

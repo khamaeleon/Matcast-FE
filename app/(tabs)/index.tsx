@@ -1,4 +1,4 @@
-import { Link } from 'expo-router';
+import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -111,7 +111,9 @@ export default function MapScreen() {
             <Text style={[styles.sheetTitle, { color: t.text }]}>
               {me ? `${useRadius ? radiusLabel(radiusM) : '주변'} 방송 맛집 ${visible.length}곳` : `방송 맛집 ${visible.length}곳`}
             </Text>
-            <Link href="/list" style={[styles.more, { color: t.sub }]}>목록으로</Link>
+            <Pressable onPress={() => router.navigate('/list')} hitSlop={10} accessibilityRole="link">
+              <Text style={[styles.more, { color: t.sub }]}>목록으로</Text>
+            </Pressable>
           </View>
           {nearest ? <PlaceRow place={nearest} distance={dist(nearest)} /> : (
             <Text style={[styles.empty, { color: t.sub }]}>{status === 'loading' ? '불러오는 중…' : '조건에 맞는 가게가 없어요'}</Text>

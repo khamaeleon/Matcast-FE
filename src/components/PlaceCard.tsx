@@ -1,9 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Link } from 'expo-router';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { Appearance, Place } from '../api/places';
 import { openDirections, videoUrl } from '../lib/links';
+import { openPlace } from '../lib/nav';
 import { useTheme } from '../theme';
 import { ProgramBadges } from './ProgramBadges';
 
@@ -43,11 +43,9 @@ export function PlaceCard({ place, distance, onClose, bottomInset }: Props) {
       </ScrollView>
 
       <View style={styles.actions}>
-        <Link href={{ pathname: '/place/[id]', params: { id: String(place.id) } }} asChild>
-          <Pressable style={[styles.secondary, { borderColor: t.line }]} accessibilityRole="link">
-            <Text style={[styles.secondaryText, { color: t.text }]}>상세 보기</Text>
-          </Pressable>
-        </Link>
+        <Pressable onPress={() => openPlace(place.id)} style={[styles.secondary, { borderColor: t.line }]} accessibilityRole="link">
+          <Text style={[styles.secondaryText, { color: t.text }]}>상세 보기</Text>
+        </Pressable>
         <Pressable onPress={() => openDirections(place)} style={[styles.primary, { backgroundColor: t.accent }]}>
           <Ionicons name="navigate" size={18} color={t.onAccent} />
           <Text style={[styles.primaryText, { color: t.onAccent }]}>길찾기</Text>
