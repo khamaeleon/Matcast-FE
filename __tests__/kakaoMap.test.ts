@@ -19,11 +19,26 @@ describe('buildMapHtml', () => {
     expect(html).toContain('new kakao.maps.MarkerClusterer(');
     expect(html).toContain(`minLevel:${CLUSTER_MIN_LEVEL}`);
   });
+
+  it('A안: 물방울 핀(첫 글자·+N·1등 왕관·고르면 이름표), 묶음은 흰 알약에 가게 수와 프로그램 색 점', () => {
+    const html = buildMapHtml('k');
+    expect(html).toContain('.drop{');
+    expect(html).toContain("addListener(clusterer,'clustered'");
+    expect(html).toContain('.pill{');
+  });
 });
 
 describe('placesToMarkers', () => {
-  it('지도에 필요한 값만, 핀 색은 첫 프로그램 색, 프로그램 수 포함', () => {
-    expect(placesToMarkers([place])).toEqual([{ id: 7, lat: 37.56, lng: 127.01, color: '#FF6B3D', count: 2 }]);
+  it('지도에 필요한 값만: 핀 색·글자는 첫 프로그램, 나머지 프로그램 수, 1등 여부, 프로그램 색 전부(묶음 점)', () => {
+    expect(placesToMarkers([place])).toEqual([{
+      id: 7, lat: 37.56, lng: 127.01, name: '목포회관</script>', color: '#FF6B3D', label: '또', extra: 1, win: false,
+      colors: ['#FF6B3D', '#000000'],
+    }]);
+  });
+
+  it('어느 프로그램에서든 1등이면 win', () => {
+    const won = { ...place, appearances: [{ programId: 'ttoganjip', programName: '또간집', episodeNo: 1, episodeTitle: '', region: '', videoId: null, rank: 1, menu: null }] };
+    expect(placesToMarkers([won])[0].win).toBe(true);
   });
 });
 

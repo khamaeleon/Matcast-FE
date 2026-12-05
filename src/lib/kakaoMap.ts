@@ -10,7 +10,14 @@ export const MAP_BASE_URL = 'https://matcast.api.adpilot.co.kr';
 /** 이 지도 level 부터(숫자가 클수록 멀리) 가까운 핀을 묶어 개수로 보여 준다. 목록에서 고른 가게(level 3)·내 위치(level 5)는 낱개로 */
 export const CLUSTER_MIN_LEVEL = 6;
 
-export type MapMarker = { id: number; lat: number; lng: number; color: string; count: number };
+/**
+ * 핀 하나. color·label = 첫 프로그램 색·첫 글자, extra = 그 밖의 프로그램 수(+N), win = 1등으로 나온 적 있음,
+ * colors = 이 가게의 프로그램 색 전부(묶음 알약의 색 점), name = 고르면 위에 뜨는 이름표.
+ */
+export type MapMarker = {
+  id: number; lat: number; lng: number; name: string;
+  color: string; label: string; extra: number; win: boolean; colors: string[];
+};
 
 export type MapMessage =
   | { type: 'ready' }
@@ -19,7 +26,17 @@ export type MapMessage =
   | { type: 'error'; message: string };
 
 export const placesToMarkers = (places: Place[]): MapMarker[] =>
-  places.map((p) => ({ id: p.id, lat: p.lat, lng: p.lng, color: p.programs[0]?.color ?? '#FF6B3D', count: p.programs.length }));
+  places.map((p) => ({
+    id: p.id,
+    lat: p.lat,
+    lng: p.lng,
+    name: p.name,
+    color: p.programs[0]?.color ?? '#FF6B3D',
+    label: [...(p.programs[0]?.shortName ?? '')][0] ?? '',
+    extra: Math.max(p.programs.length - 1, 0),
+    win: p.appearances.some((a) => a.rank === 1),
+    colors: p.programs.map((b) => b.color),
+  }));
 
 /** 지도 안의 전역 함수 호출. 값은 JSON 으로 넣고 '<' '>' 를 이스케이프해 문자열이 스크립트를 깨지 못하게 한다. */
 export function script(fn: string, args: unknown[]): string {
@@ -39,15 +56,35 @@ export function parseMapMessage(data: string): MapMessage | null {
   }
 }
 
-/** WebView 에 넣을 지도 페이지. 핀은 프로그램 색 원(여러 프로그램이면 숫자), 축소하면 묶음 개수, 내 위치는 파란 점. */
+/** WebView 에 넣을 지도 페이지. 핀·묶음은 디자인 시안 A안(물방울 핀 + 숫자 알약), 내 위치는 파란 점. */
 export function buildMapHtml(jsKey: string): string {
   return `<!DOCTYPE html><html><head>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>
   html,body,#map{margin:0;padding:0;width:100%;height:100%}
-  .pin{width:26px;height:26px;border-radius:13px;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);
-       color:#fff;font:700 12px/20px -apple-system,sans-serif;text-align:center;box-sizing:border-box}
-  .pin.on{transform:scale(1.25)}
+  body{font-family:-apple-system,'Noto Sans KR',sans-serif}
+  /* 핀(A안): 물방울 + 프로그램 첫 글자, +N(다른 프로그램), 1등 왕관, 고르면 커지고 이름표 */
+  .pin{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 14px 4px}
+  .mk{position:relative}
+  .drop{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid #fff;
+        box-shadow:0 2px 6px rgba(0,0,0,.28);box-sizing:border-box;display:flex;align-items:center;justify-content:center}
+  .drop b{transform:rotate(45deg);font:900 12px sans-serif;color:#fff}
+  .plus{position:absolute;top:-9px;right:-14px;min-width:18px;height:18px;border-radius:9px;background:#14161F;color:#fff;
+        font:700 10px/18px sans-serif;text-align:center;border:2px solid #fff;padding:0 2px;box-sizing:content-box}
+  .win{position:absolute;top:-10px;right:-13px;width:20px;height:20px;border-radius:10px;background:#F5B800;border:2px solid #fff;
+       display:flex;align-items:center;justify-content:center}
+  .pin.won .plus{top:14px;right:-16px}
+  .name{display:none;background:#14161F;color:#fff;font:700 12px sans-serif;border-radius:8px;padding:4px 9px;white-space:nowrap}
+  .pin.on .name{display:block}
+  .pin.on .drop{width:40px;height:40px}
+  .pin.on .drop b{font-size:15px}
+  /* 묶음(A안): 흰 알약에 가게 수 + 프로그램 색 점, 200곳 이상은 검은 알약 */
+  .pill{display:flex;align-items:center;gap:6px;background:#fff;border-radius:999px;border:2px solid #14161F;color:#14161F;
+        box-shadow:0 2px 8px rgba(0,0,0,.2);font:900 13px sans-serif;padding:4px 10px;white-space:nowrap;cursor:pointer}
+  .pill.m{font-size:15px;padding:6px 12px}.pill.l{font-size:17px;padding:7px 13px}
+  .pill.xl{font-size:18px;padding:8px 14px;background:#14161F;color:#fff}
+  .pill i{width:7px;height:7px;border-radius:4px;display:block}
+  .dots{display:flex;gap:2px}
   .me{width:16px;height:16px;border-radius:8px;background:#2D7BFF;border:3px solid #fff;box-shadow:0 0 0 6px rgba(45,123,255,.25)}
 </style>
 <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(jsKey)}&libraries=clusterer&autoload=false"></script>
@@ -59,27 +96,47 @@ export function buildMapHtml(jsKey: string): string {
   kakao.maps.load(function(){
     var map=new kakao.maps.Map(document.getElementById('map'),{center:new kakao.maps.LatLng(37.5663,126.9779),level:6});
     var pins={},overlays=[],me=null,selected=null;
-    // 축소하면 가까운 핀을 묶어 개수로(누르면 그 구역으로 확대). 개수에 따라 원 크기만 커진다.
-    var bubble=function(size,font){return{width:size+'px',height:size+'px',lineHeight:size+'px',borderRadius:(size/2)+'px',
-      background:'rgba(194,65,12,.88)',color:'#fff',textAlign:'center',font:'800 '+font+'px -apple-system,sans-serif',
-      border:'3px solid #fff',boxShadow:'0 1px 5px rgba(0,0,0,.3)',boxSizing:'border-box'};};
-    var clusterer=new kakao.maps.MarkerClusterer({map:map,averageCenter:true,minLevel:${CLUSTER_MIN_LEVEL},gridSize:70,minClusterSize:2,
-      calculator:[10,50,200],styles:[bubble(36,12),bubble(44,13),bubble(52,14),bubble(60,15)]});
+    // 축소하면 가까운 핀을 묶어 알약으로: 가게 수 + 많이 나온 프로그램 색 점(최대 3개). 누르면 그 구역으로 확대.
+    var clusterer=new kakao.maps.MarkerClusterer({map:map,averageCenter:true,minLevel:${CLUSTER_MIN_LEVEL},gridSize:70,minClusterSize:2,disableClickZoom:true});
+    var countText=function(n){return n>=1000?(Math.round(n/100)/10)+'천':String(n);};
+    kakao.maps.event.addListener(clusterer,'clustered',function(clusters){
+      clusters.forEach(function(c){
+        var ms=c.getMarkers(),n=ms.length,tally={};
+        ms.forEach(function(m){(m.__colors||[]).forEach(function(col){tally[col]=(tally[col]||0)+1;});});
+        var top=Object.keys(tally).sort(function(a,b){return tally[b]-tally[a];}).slice(0,3);
+        var el=document.createElement('div');
+        el.className='pill'+(n>=200?' xl':n>=50?' l':n>=10?' m':'');
+        var num=document.createElement('span');num.textContent=countText(n);el.appendChild(num);
+        if(n<200&&top.length){var d=document.createElement('span');d.className='dots';
+          top.forEach(function(col){var i=document.createElement('i');i.style.background=col;d.appendChild(i);});el.appendChild(d);}
+        el.addEventListener('click',function(e){e.stopPropagation();map.setLevel(map.getLevel()-1,{anchor:c.getCenter()});});
+        c.getClusterMarker().setContent(el);
+      });
+    });
     kakao.maps.event.addListener(map,'click',function(){post({type:'mapClick'});});
     window.setPlaces=function(list){
       clusterer.clear();overlays=[];pins={};
       list.forEach(function(p){
-        var el=document.createElement('div');el.className='pin';el.style.background=p.color;
-        el.textContent=p.count>1?String(p.count):'';
+        var el=document.createElement('div');el.className='pin'+(p.win?' won':'');
+        var name=document.createElement('span');name.className='name';name.textContent=p.name;el.appendChild(name);
+        var mk=document.createElement('div');mk.className='mk';el.appendChild(mk);
+        var drop=document.createElement('div');drop.className='drop';drop.style.background=p.color;
+        var b=document.createElement('b');b.textContent=p.label;drop.appendChild(b);mk.appendChild(drop);
+        if(p.extra>0){var plus=document.createElement('span');plus.className='plus';plus.textContent='+'+p.extra;mk.appendChild(plus);}
+        if(p.win){var w=document.createElement('span');w.className='win';
+          w.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M3 18h18l-2-10-5 4-2-7-2 7-5-4z"/></svg>';
+          mk.appendChild(w);}
         el.addEventListener('click',function(e){e.stopPropagation();post({type:'select',id:p.id});});
-        var o=new kakao.maps.CustomOverlay({position:new kakao.maps.LatLng(p.lat,p.lng),content:el,yAnchor:0.5,clickable:true});
-        overlays.push(o);pins[p.id]=el;
+        // 물방울 끝(아래)이 가게 위치에 오도록
+        var o=new kakao.maps.CustomOverlay({position:new kakao.maps.LatLng(p.lat,p.lng),content:el,yAnchor:1,clickable:true,zIndex:1});
+        o.__colors=p.colors;overlays.push(o);pins[p.id]={el:el,o:o,won:p.win};
       });
       clusterer.addMarkers(overlays);
       window.setSelected(selected);
     };
     window.setSelected=function(id){
-      selected=id;Object.keys(pins).forEach(function(k){pins[k].className='pin'+(String(id)===k?' on':'');});
+      selected=id;Object.keys(pins).forEach(function(k){var p=pins[k],on=String(id)===k;
+        p.el.className='pin'+(p.won?' won':'')+(on?' on':'');p.o.setZIndex(on?10:1);});
     };
     window.setMe=function(lat,lng){
       if(me){me.setMap(null);}
