@@ -1,0 +1,14 @@
+import { directionsUrl, fallbackDirectionsUrl, videoUrl } from '../src/lib/links';
+import type { Place } from '../src/api/places';
+
+const place = (kakaoPlaceId: string | null): Place => ({
+  id: 1, name: '목포회관 곱창', address: '서울 중구', lat: 37.56, lng: 127.01, phone: null, kakaoPlaceId,
+  programs: [], appearances: [],
+});
+
+it('영상 주소', () => expect(videoUrl('yCQxgkJXI5E')).toBe('https://www.youtube.com/watch?v=yCQxgkJXI5E'));
+it('카카오 장소 id 가 있으면 카카오맵 장소 페이지', () =>
+  expect(directionsUrl(place('12345'))).toBe('kakaomap://place?id=12345'));
+it('없으면 geo: 좌표 + 이름(인코딩)', () =>
+  expect(directionsUrl(place(null))).toBe('geo:37.56,127.01?q=%EB%AA%A9%ED%8F%AC%ED%9A%8C%EA%B4%80%20%EA%B3%B1%EC%B0%BD'));
+it('대체 주소는 항상 geo:', () => expect(fallbackDirectionsUrl(place('12345'))).toMatch(/^geo:37\.56,127\.01\?q=/));
