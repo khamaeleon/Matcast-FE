@@ -9,12 +9,11 @@ import { DragSheet } from '../../src/components/DragSheet';
 import { PlaceDetail, PlaceHeader } from '../../src/components/PlaceDetail';
 import { SearchBar } from '../../src/components/SearchBar';
 import { filterPlaces, sortPlaces } from '../../src/lib/filter';
-import { distanceMeters, formatDistance, radiusLabel } from '../../src/lib/geo';
+import { distanceMeters, formatDistance } from '../../src/lib/geo';
 import { placesToMarkers, type MapMessage } from '../../src/lib/kakaoMap';
 import { useLocationStore } from '../../src/store/location';
 import { useMapFocusStore } from '../../src/store/mapFocus';
 import { usePlacesStore } from '../../src/store/places';
-import { useSavedStore } from '../../src/store/saved';
 import { font, useTheme } from '../../src/theme';
 
 const KAKAO_JS_KEY = (process.env.EXPO_PUBLIC_KAKAO_JS_KEY ?? '').trim();
@@ -32,7 +31,6 @@ export default function MapScreen() {
   const map = useRef<KakaoMapHandle>(null);
   const { places, programs, status, load } = usePlacesStore();
   const { me, locate } = useLocationStore();
-  const { radiusM, radiusOn: useRadius, setRadiusOn: setUseRadius } = useSavedStore();
   const [ready, setReady] = useState(false);
   const [mapError, setMapError] = useState<string | null>(KAKAO_JS_KEY ? null : '카카오 JS 키가 설정되지 않았어요');
   const [query, setQuery] = useState('');
@@ -43,8 +41,8 @@ export default function MapScreen() {
   const [headerH, setHeaderH] = useState(0);
 
   const visible = useMemo(
-    () => filterPlaces(places, { query, programId, radiusM: useRadius ? radiusM : null, me }),
-    [places, query, programId, useRadius, radiusM, me],
+    () => filterPlaces(places, { query, programId }),
+    [places, query, programId],
   );
   const nearest = useMemo(() => sortPlaces(visible, 'distance', me)[0] ?? null, [visible, me]);
 
@@ -67,7 +65,6 @@ export default function MapScreen() {
     if (!visible.some((x) => x.id === p.id)) {
       setQuery('');
       setProgramId(null);
-      setUseRadius(false);
     }
     setSelectedId(p.id);
     setExpanded(false);
@@ -102,7 +99,7 @@ export default function MapScreen() {
   const COLLAPSED = headerH > 0 ? headerH + SHEET_PEEK_GAP : 150;
   const expandedH = Math.max(screenH - 64, COLLAPSED);
   const summary = me
-    ? `${useRadius ? radiusLabel(radiusM) : '주변'} 방송 맛집 ${visible.length}곳`
+    ? `주변 방송 맛집 ${visible.length}곳`
     : `방송 맛집 ${visible.length}곳`;
 
   return (
@@ -122,7 +119,6 @@ export default function MapScreen() {
               onPress={() => setProgramId(programId === pr.id ? null : pr.id)}
             />
           ))}
-          {me ? <Chip label={radiusLabel(radiusM)} on={useRadius} onPress={() => setUseRadius(!useRadius)} /> : null}
         </ScrollView>
         {banner ? (
           <View style={[styles.banner, { backgroundColor: t.card }]}>
@@ -154,7 +150,7 @@ export default function MapScreen() {
                 </Pressable>
               </View>
               {sheetPlace ? <PlaceHeader place={sheetPlace} distance={dist(sheetPlace)} compact /> : (
-                <Text style={[styles.empty, { color: t.sub }]}>{status === 'loading' ? '불러오는 중…' : useRadius && me ? `${radiusLabel(radiusM)} 안에 가게가 없어요 · 반경 칩을 끄면 전체가 보여요` : '조건에 맞는 가게가 없어요'}</Text>
+                <Text style={[styles.empty, { color: t.sub }]}>{status === 'loading' ? '불러오는 중…' : '조건에 맞는 가게가 없어요'}</Text>
               )}
             </View>
           }

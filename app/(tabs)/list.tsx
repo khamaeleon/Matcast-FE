@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
 
 import { Chip } from '../../src/components/Chip';
 import { PlaceRow } from '../../src/components/PlaceRow';
@@ -7,13 +7,13 @@ import { showOnMap } from '../../src/lib/nav';
 import { ScreenTitle } from '../../src/components/ScreenTitle';
 import { SearchBar } from '../../src/components/SearchBar';
 import { filterPlaces, sortPlaces, type PlaceSort } from '../../src/lib/filter';
-import { distanceMeters, formatDistance, radiusLabel } from '../../src/lib/geo';
+import { distanceMeters, formatDistance } from '../../src/lib/geo';
+import { hasMore, pageOf } from '../../src/lib/paging';
 import { useLocationStore } from '../../src/store/location';
-import { useSavedStore } from '../../src/store/saved';
 import { usePlacesStore } from '../../src/store/places';
 import { font, useTheme } from '../../src/theme';
 
-/** 목록 탭: 검색, 가까운 순 / 최신 회차 순 */
+/** 목록 탭: 검색, 가까운 순 / 최신 회차 순. 20개씩 보여 주고 끝까지 내리면 다음 20개를 붙인다. */
 export default function ListScreen() {
   const t = useTheme();
   const { places, status, load } = usePlacesStore();
@@ -21,11 +21,17 @@ export default function ListScreen() {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<PlaceSort>('distance');
 
-  const { radiusM, radiusOn, setRadiusOn } = useSavedStore();
-  const rows = useMemo(
-    () => sortPlaces(filterPlaces(places, { query, radiusM: radiusOn ? radiusM : null, me }), sort, me),
-    [places, query, radiusOn, radiusM, sort, me],
-  );
+  const rows = useMemo(() => sortPlaces(filterPlaces(places, { query }), sort, me), [places, query, sort, me]);
+
+  // 검색어·정렬·데이터가 바뀌면 첫 페이지부터 다시
+  const [page, setPage] = useState(1);
+  const listRef = useRef<FlatList>(null);
+  useEffect(() => {
+    setPage(1);
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [places, query, sort]);
+  const shown = useMemo(() => pageOf(rows, page), [rows, page]);
+  const more = hasMore(rows, page);
 
   return (
     <View style={[styles.root, { backgroundColor: t.bg, paddingTop: 12 }]}>
@@ -35,15 +41,27 @@ export default function ListScreen() {
         <View style={styles.chips}>
           <Chip label="가까운 순" on={sort === 'distance'} onPress={() => setSort('distance')} />
           <Chip label="최신 회차 순" on={sort === 'recent'} onPress={() => setSort('recent')} />
-          {me ? <Chip label={radiusLabel(radiusM)} on={radiusOn} onPress={() => setRadiusOn(!radiusOn)} /> : null}
         </View>
         <Text style={[styles.meta, { color: t.sub }]}>
-          {me ? (radiusOn ? `내 위치에서 ${radiusLabel(radiusM).replace('반경 ', '')} 안` : '내 위치 기준 · 전체 거리') : '위치를 모르면 반경 검색과 거리 순 정렬이 되지 않아요'} · {rows.length}곳
+          {me ? '내 위치 기준' : '위치를 모르면 거리 순 정렬이 되지 않아요'} · {rows.length}곳
         </Text>
       </View>
       <FlatList
-        data={rows}
+        ref={listRef}
+        data={shown}
         keyExtractor={(p) => String(p.id)}
+        onEndReached={() => more && setPage((n) => n + 1)}
+        onEndReachedThreshold={0.6}
+        ListFooterComponent={
+          more ? (
+            <View style={styles.footer}>
+              <ActivityIndicator color={t.sub} />
+              <Text style={[styles.meta, { color: t.sub }]}>다음 20곳 불러오는 중 · {shown.length}/{rows.length}</Text>
+            </View>
+          ) : rows.length > 20 ? (
+            <Text style={[styles.meta, styles.footer, { color: t.sub }]}>모두 {rows.length}곳을 봤어요</Text>
+          ) : undefined
+        }
         contentContainerStyle={styles.list}
         refreshing={status === 'loading'}
         onRefresh={load}
@@ -64,5 +82,6 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', gap: 8 },
   meta: { fontSize: font.small },
   list: { paddingHorizontal: 20, paddingBottom: 24 },
+  footer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, paddingVertical: 18, textAlign: 'center' },
   empty: { fontSize: font.small, paddingVertical: 40, textAlign: 'center' },
 });

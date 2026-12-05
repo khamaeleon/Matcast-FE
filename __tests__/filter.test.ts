@@ -13,10 +13,6 @@ describe('filterPlaces', () => {
     expect(filterPlaces(places, { programId: 'test2' }).map((p) => p.id)).toEqual([3]);
     expect(filterPlaces(places, { programId: null }).length).toBe(3);
   });
-  it('반경은 내 위치를 알 때만 적용된다', () => {
-    expect(filterPlaces(places, { radiusM: 1000, me: 신당 }).map((p) => p.id).sort()).toEqual([1, 3]);
-    expect(filterPlaces(places, { radiusM: 1000, me: null }).length).toBe(3);
-  });
 });
 
 describe('sortPlaces', () => {
