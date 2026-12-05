@@ -85,7 +85,16 @@ export function buildMapHtml(jsKey: string): string {
   .pill.xl{font-size:18px;padding:8px 14px;background:#14161F;color:#fff}
   .pill i{width:7px;height:7px;border-radius:4px;display:block}
   .dots{display:flex;gap:2px}
-  .me{width:16px;height:16px;border-radius:8px;background:#2D7BFF;border:3px solid #fff;box-shadow:0 0 0 6px rgba(45,123,255,.25)}
+  /* 내 위치: 가게 핀(물방울)과 헷갈리지 않게 동그란 점 + 레이더처럼 퍼지는 물결 두 겹 */
+  .me{position:relative;width:64px;height:64px;display:flex;align-items:center;justify-content:center;pointer-events:none}
+  .me i{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;
+        background:rgba(37,99,255,.22);border:1.5px solid rgba(37,99,255,.45);box-sizing:border-box;
+        animation:mepulse 2.4s ease-out infinite;transform:scale(.25);opacity:0}
+  .me i+i{animation-delay:1.2s}
+  .me b{position:relative;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);
+        display:flex;align-items:center;justify-content:center}
+  .me b::after{content:'';width:12px;height:12px;border-radius:50%;background:#2563FF}
+  @keyframes mepulse{0%{transform:scale(.25);opacity:.9}100%{transform:scale(1);opacity:0}}
 </style>
 <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(jsKey)}&libraries=clusterer&autoload=false"></script>
 </head><body><div id="map"></div><script>
@@ -140,8 +149,8 @@ export function buildMapHtml(jsKey: string): string {
     };
     window.setMe=function(lat,lng){
       if(me){me.setMap(null);}
-      var el=document.createElement('div');el.className='me';
-      me=new kakao.maps.CustomOverlay({position:new kakao.maps.LatLng(lat,lng),content:el,yAnchor:0.5});me.setMap(map);
+      var el=document.createElement('div');el.className='me';el.innerHTML='<i></i><i></i><b></b>';
+      me=new kakao.maps.CustomOverlay({position:new kakao.maps.LatLng(lat,lng),content:el,yAnchor:0.5,zIndex:5});me.setMap(map);
     };
     window.moveTo=function(lat,lng,level){map.setLevel(level);map.panTo(new kakao.maps.LatLng(lat,lng));};
     post({type:'ready'});
