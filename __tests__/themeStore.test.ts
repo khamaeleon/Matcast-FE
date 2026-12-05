@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { ACCENTS, THEME_KEY, useThemeStore } from '../src/store/theme';
+import { THEME_KEY, useThemeStore } from '../src/store/theme';
 import { themeFor } from '../src/theme';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -8,26 +8,30 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 
 beforeEach(async () => {
   await AsyncStorage.clear();
-  useThemeStore.setState({ accent: 'orange' });
+  useThemeStore.setState({ mode: 'white' });
 });
 
-it('기본은 흰 바탕 + 주황 강조색', () => {
-  const t = themeFor('orange');
-  expect(t.bg).toBe('#FFFFFF');
-  expect(t.accent).toBe(ACCENTS.orange.accent);
+it('기본은 화이트 테마(흰 바탕)', () => {
+  expect(useThemeStore.getState().mode).toBe('white');
+  expect(themeFor('white').bg).toBe('#FFFFFF');
 });
 
-it('테마 색을 고르면 강조색만 바뀌고, 기기에 남아 다시 켜도 그대로', async () => {
-  await useThemeStore.getState().setAccent('blue');
-  expect(themeFor(useThemeStore.getState().accent).accent).toBe(ACCENTS.blue.accent);
-  useThemeStore.setState({ accent: 'orange' });
+it('다크 테마는 어두운 바탕·밝은 글자', () => {
+  const t = themeFor('dark');
+  expect(t.bg).not.toBe('#FFFFFF');
+  expect(t.text).not.toBe(themeFor('white').text);
+});
+
+it('고른 테마는 기기에 남아 다시 켜도 그대로', async () => {
+  await useThemeStore.getState().setMode('dark');
+  useThemeStore.setState({ mode: 'white' });
   await useThemeStore.getState().hydrate();
-  expect(useThemeStore.getState().accent).toBe('blue');
-  expect(JSON.parse((await AsyncStorage.getItem(THEME_KEY))!)).toEqual({ accent: 'blue' });
+  expect(useThemeStore.getState().mode).toBe('dark');
+  expect(JSON.parse((await AsyncStorage.getItem(THEME_KEY))!)).toEqual({ mode: 'dark' });
 });
 
-it('모르는 값이 저장돼 있으면 기본(주황)', async () => {
-  await AsyncStorage.setItem(THEME_KEY, JSON.stringify({ accent: 'rainbow' }));
+it('예전 값(강조색)이나 모르는 값이면 화이트', async () => {
+  await AsyncStorage.setItem(THEME_KEY, JSON.stringify({ accent: 'blue' }));
   await useThemeStore.getState().hydrate();
-  expect(useThemeStore.getState().accent).toBe('orange');
+  expect(useThemeStore.getState().mode).toBe('white');
 });

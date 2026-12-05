@@ -9,7 +9,8 @@ import { distanceMeters, formatDistance } from '../../src/lib/geo';
 import { useLocationStore } from '../../src/store/location';
 import { usePlacesStore } from '../../src/store/places';
 import { useSavedStore } from '../../src/store/saved';
-import { ACCENTS, useThemeStore, type AccentKey } from '../../src/store/theme';
+import { THEME_MODES, useThemeStore, type ThemeMode } from '../../src/store/theme';
+import { Chip } from '../../src/components/Chip';
 import { font, radius, useTheme } from '../../src/theme';
 
 const PERMISSION_TEXT = { unknown: '확인 중', granted: '허용됨', denied: '허용 안 됨 · 눌러서 다시 요청', blocked: '꺼짐 · 눌러서 설정 열기' } as const;
@@ -20,7 +21,7 @@ export default function MyScreen() {
   const places = usePlacesStore((s) => s.places);
   const { me, permission, locate } = useLocationStore();
   const { saved, visited } = useSavedStore();
-  const { accent, setAccent } = useThemeStore();
+  const { mode, setMode } = useThemeStore();
   const [tab, setTab] = useState<'saved' | 'visited'>('saved');
   const list = useMemo(() => {
     const ids = tab === 'saved' ? saved : visited;
@@ -58,16 +59,10 @@ export default function MyScreen() {
 
       <Text style={[styles.section, { color: t.sub }]}>설정</Text>
       <View style={[styles.row, { borderColor: t.line }]}>
-        <Text style={[styles.rowLabel, { color: t.text }]}>테마 색상</Text>
-        <View style={styles.swatches}>
-          {(Object.keys(ACCENTS) as AccentKey[]).map((k) => (
-            <Pressable key={k} onPress={() => setAccent(k)} hitSlop={4} accessibilityRole="radio"
-              accessibilityLabel={`테마 색상 ${ACCENTS[k].label}`} accessibilityState={{ selected: accent === k }}
-              style={[styles.swatchRing, { borderColor: accent === k ? ACCENTS[k].accent : 'transparent' }]}>
-              <View style={[styles.swatch, { backgroundColor: ACCENTS[k].accent }]}>
-                {accent === k ? <Ionicons name="checkmark" size={16} color={t.onAccent} /> : null}
-              </View>
-            </Pressable>
+        <Text style={[styles.rowLabel, { color: t.text }]}>테마</Text>
+        <View style={styles.modes} accessibilityRole="radiogroup">
+          {(Object.keys(THEME_MODES) as ThemeMode[]).map((m) => (
+            <Chip key={m} label={THEME_MODES[m]} on={mode === m} onPress={() => setMode(m)} />
           ))}
         </View>
       </View>
@@ -100,7 +95,5 @@ const styles = StyleSheet.create({
   row: { minHeight: 56, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 8, flexWrap: 'wrap' },
   rowLabel: { fontSize: font.body, fontWeight: '500' },
   rowValue: { fontSize: font.small },
-  swatches: { flexDirection: 'row', gap: 6 },
-  swatchRing: { width: 40, height: 40, borderRadius: 20, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  swatch: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  modes: { flexDirection: 'row', gap: 8 },
 });

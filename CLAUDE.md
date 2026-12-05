@@ -11,8 +11,8 @@
 
 - `app/(tabs)/` 하단 탭: `index`(지도) · `list`(목록) · `programs`(프로그램 → 회차 → 가게) · `my`(가고 싶은 곳·가봤어요·설정)
 - `app/place/[id].tsx` 가게 상세. 내용은 `src/components/PlaceDetail.tsx` 로, 지도 탭의 끌어올리는 시트(`DragSheet`)도 같은 내용을 쓴다
-- 상태: `src/store/places`(서버 데이터+캐시) · `location`(내 위치·권한) · `saved`(저장·가봤어요, 기기에만) · `theme`(테마 색상)
-- 색·글자 크기·모서리는 `src/theme.ts` 한 곳에. 화면 코드에 색 값을 직접 쓰지 않는다. 화이트 테마 하나(다크 모드 없음), 강조색은 MY 탭에서 고른다(`src/store/theme`, 기기에 저장).
+- 상태: `src/store/places`(서버 데이터+캐시) · `location`(내 위치·권한) · `saved`(저장·가봤어요, 기기에만) · `theme`(화이트·다크)
+- 색·글자 크기·모서리는 `src/theme.ts` 한 곳에. 화면 코드에 색 값을 직접 쓰지 않는다. 테마는 화이트·다크 두 가지, MY 탭에서 고른다(`src/store/theme`, 기기에 저장, 기본 화이트).
 - 시안: 디자인 캔버스 「맛캐스트 앱 메뉴·화면 시안」 (단, '1등만' 필터는 빼기로 함)
 
 ## 작업 규칙

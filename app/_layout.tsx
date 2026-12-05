@@ -8,6 +8,7 @@ import { useLocationStore } from '../src/store/location';
 import { usePlacesStore } from '../src/store/places';
 import { useSavedStore } from '../src/store/saved';
 import { useThemeStore } from '../src/store/theme';
+import { useThemeMode } from '../src/theme';
 import { useTheme } from '../src/theme';
 
 /**
@@ -29,6 +30,7 @@ function SystemBars({ children }: { children: ReactNode }) {
 
 /** 앱 시작 시 한 번: 가게 데이터, 저장 기록, 내 위치 */
 export default function RootLayout() {
+  const mode = useThemeMode();
   useEffect(() => {
     usePlacesStore.getState().load();
     useSavedStore.getState().hydrate();
@@ -38,7 +40,7 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
+      <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
       <SystemBars>
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="(tabs)" />

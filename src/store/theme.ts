@@ -1,35 +1,29 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 
-/** MY 탭에서 고르는 테마 색(강조색). 바탕은 늘 흰색이고 버튼·탭·링크 색만 바뀐다. 기기에만 저장. */
+/** MY 탭에서 고르는 테마: 화이트 / 다크. 기기에만 저장. (기기의 다크 모드 설정과는 따로) */
 export const THEME_KEY = 'matcast:theme:v1';
 
-export const ACCENTS = {
-  orange: { label: '주황', accent: '#C2410C', accentSoft: '#FFF1EB' },
-  red: { label: '빨강', accent: '#DC2626', accentSoft: '#FEF0F0' },
-  green: { label: '초록', accent: '#15803D', accentSoft: '#ECFBF1' },
-  blue: { label: '파랑', accent: '#2563EB', accentSoft: '#EEF3FF' },
-  purple: { label: '보라', accent: '#7C3AED', accentSoft: '#F4EEFF' },
-  black: { label: '검정', accent: '#14161F', accentSoft: '#F2F3F5' },
-} as const;
-export type AccentKey = keyof typeof ACCENTS;
-const isAccent = (v: unknown): v is AccentKey => typeof v === 'string' && v in ACCENTS;
+export const THEME_MODES = { white: '화이트', dark: '다크' } as const;
+export type ThemeMode = keyof typeof THEME_MODES;
+const isMode = (v: unknown): v is ThemeMode => v === 'white' || v === 'dark';
 
-type State = { accent: AccentKey; hydrate: () => Promise<void>; setAccent: (a: AccentKey) => Promise<void> };
+type State = { mode: ThemeMode; hydrate: () => Promise<void>; setMode: (m: ThemeMode) => Promise<void> };
 
 export const useThemeStore = create<State>((set) => ({
-  accent: 'orange',
+  mode: 'white',
   hydrate: async () => {
     try {
       const raw = await AsyncStorage.getItem(THEME_KEY);
       const v = raw ? JSON.parse(raw) : null;
-      set({ accent: isAccent(v?.accent) ? v.accent : 'orange' });
+      // 예전 버전은 강조색({accent})을 저장했다 — 그 값은 버리고 화이트로
+      set({ mode: isMode(v?.mode) ? v.mode : 'white' });
     } catch {
-      set({ accent: 'orange' });
+      set({ mode: 'white' });
     }
   },
-  setAccent: async (accent) => {
-    set({ accent });
-    await AsyncStorage.setItem(THEME_KEY, JSON.stringify({ accent })).catch(() => {});
+  setMode: async (mode) => {
+    set({ mode });
+    await AsyncStorage.setItem(THEME_KEY, JSON.stringify({ mode })).catch(() => {});
   },
 }));

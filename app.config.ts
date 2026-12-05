@@ -15,7 +15,7 @@ const config: ExpoConfig = {
   version: '0.1.0',
   scheme: 'matcast',
   orientation: 'portrait',
-  userInterfaceStyle: 'light', // 화이트 테마만 쓴다
+  userInterfaceStyle: 'automatic', // 앱 색은 MY 탭의 화이트·다크 설정을 따른다
   ios: {
     supportsTablet: false,
     bundleIdentifier: 'com.khamaeleon.matcast',
