@@ -11,7 +11,7 @@ it('프로그램의 회차를 최신순으로, 가게 수와 1등 가게를 함�
 it('프로그램 카드: 이름·색·가게 수(등록 순서 유지)', () => {
   const programs = [{ id: 'ttoganjip', name: '또간집' }, { id: 'test2', name: '테스트방송' }];
   expect(programSummaries(programs, places)).toEqual([
-    { id: 'ttoganjip', name: '또간집', color: '#FF6B3D', placeCount: 3 },
-    { id: 'test2', name: '테스트방송', color: '#3366FF', placeCount: 1 },
+    { id: 'ttoganjip', name: '또간집', color: '#FF6B3D', placeCount: 3, episodeCount: 2 },
+    { id: 'test2', name: '테스트방송', color: '#3366FF', placeCount: 1, episodeCount: 1 },
   ]);
 });

@@ -10,7 +10,7 @@ export type EpisodeSummary = {
   winner: string | null;
 };
 
-export type ProgramSummary = { id: string; name: string; color: string; placeCount: number };
+export type ProgramSummary = { id: string; name: string; color: string; placeCount: number; episodeCount: number };
 
 /** 가게 목록에서 한 프로그램의 회차를 모은다(최신순). 1등(rank 1) 가게 이름을 함께. */
 export function episodesOf(places: Place[], programId: string): EpisodeSummary[] {
@@ -29,11 +29,12 @@ export function episodesOf(places: Place[], programId: string): EpisodeSummary[]
   return [...byNo.values()].sort((a, b) => b.episodeNo - a.episodeNo);
 }
 
-/** 프로그램 카드: 서버 순서대로, 색은 가게 뱃지에서, 가게 수 */
+/** 프로그램 카드: 서버 순서대로, 색은 가게 뱃지에서, 가게 수·회차 수 */
 export function programSummaries(programs: { id: string; name: string }[], places: Place[]): ProgramSummary[] {
   return programs.map((pr) => {
     const mine = places.filter((p) => p.programs.some((b) => b.id === pr.id));
     const color = mine[0]?.programs.find((b) => b.id === pr.id)?.color ?? '#999999';
-    return { id: pr.id, name: pr.name, color, placeCount: mine.length };
+    const eps = new Set(mine.flatMap((p) => p.appearances.filter((a) => a.programId === pr.id).map((a) => a.episodeNo)));
+    return { id: pr.id, name: pr.name, color, placeCount: mine.length, episodeCount: eps.size };
   });
 }
