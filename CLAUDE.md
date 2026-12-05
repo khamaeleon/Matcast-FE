@@ -14,15 +14,16 @@
 - 이미지 생성(앱 아이콘 — 레이더 콘셉트 등)은 ChatGPT 에 넘긴다(MHz-FE 방식).
 - 파일명에 `.native` `.ios` `.android` `.web` 을 붙이지 않는다(Metro 플랫폼 파일로 오인).
 - RN 0.88 에는 `StyleSheet.absoluteFillObject` 가 없다. `StyleSheet.absoluteFill` 만 쓴다.
+- 지도는 카카오맵 JavaScript SDK 를 WebView 로 띄운다(`src/components/KakaoMap.tsx`, `src/lib/kakaoMap.ts`). SDK 는 카카오 [플랫폼 > Web] 에 등록한 도메인에서만 동작해서 WebView baseUrl 을 `https://matcast.api.adpilot.co.kr` 로 둔다.
 - Android 우선. iOS 는 아직 확인하지 않는다.
 - `npx expo install` 은 작업 공간에서 api.expo.dev 가 막혀 있어 `expo/bundledNativeModules.json` 의 버전으로 직접 설치했다.
 
 ## 실행
 
 ```bash
-cp .env.example .env        # GOOGLE_MAPS_API_KEY 채우기
-npx expo run:android --device   # 개발 빌드 (react-native-maps 는 Expo Go 대신 개발 빌드 기준)
-npm test                    # jest-expo (거리·링크·캐시)
+cp .env.example .env        # EXPO_PUBLIC_KAKAO_JS_KEY 채우기
+npx expo run:android --device   # 개발 빌드
+npm test                    # jest-expo (거리·링크·캐시·지도 메시지)
 npm run typecheck
 ```
 
@@ -32,6 +33,6 @@ EAS 클라우드 빌드는 `.env` 를 올리지 않는다. 처음 한 번 EAS �
 
 ```bash
 eas env:create --environment preview --name EXPO_PUBLIC_API_URL --value https://matcast.api.adpilot.co.kr --visibility plaintext
-eas env:create --environment preview --name GOOGLE_MAPS_API_KEY --value <키> --visibility sensitive
+eas env:create --environment preview --name EXPO_PUBLIC_KAKAO_JS_KEY --value <카카오 JS 키> --visibility plaintext
 # production 도 같은 방식
 ```
