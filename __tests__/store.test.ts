@@ -5,7 +5,7 @@ import { CACHE_KEY, usePlacesStore } from '../src/store/places';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
-jest.mock('../src/api/places', () => ({ fetchPlaces: jest.fn() }));
+jest.mock('../src/api/places', () => ({ fetchPlaces: jest.fn(), fetchPrograms: jest.fn(() => Promise.resolve([])) }));
 
 const sample: Place[] = [{
   id: 1, name: 'A', address: null, lat: 37.5, lng: 127, phone: null, kakaoPlaceId: 'k1',
@@ -15,7 +15,7 @@ const mockFetch = fetchPlaces as jest.Mock;
 
 beforeEach(async () => {
   await AsyncStorage.clear();
-  usePlacesStore.setState({ places: [], status: 'idle' });
+  usePlacesStore.setState({ places: [], programs: [], status: 'idle' });
   mockFetch.mockReset();
 });
 

@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
+import { Link } from 'expo-router';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { Appearance, Place } from '../api/places';
-import { directionsUrl, fallbackDirectionsUrl, videoUrl } from '../lib/links';
+import { openDirections, videoUrl } from '../lib/links';
 import { useTheme } from '../theme';
 import { ProgramBadges } from './ProgramBadges';
 
@@ -12,15 +13,6 @@ const appearanceLine = (a: Appearance) =>
   [`${a.programName} EP.${a.episodeNo}`, a.region, a.rank === 1 ? '1등' : a.rank ? `${a.rank}등` : null, a.menu]
     .filter(Boolean)
     .join(' · ');
-
-async function openDirections(place: Place) {
-  try {
-    await Linking.openURL(directionsUrl(place));
-  } catch {
-    // 카카오맵이 없으면 기기 기본 지도
-    await Linking.openURL(fallbackDirectionsUrl(place)).catch(() => {});
-  }
-}
 
 export function PlaceCard({ place, distance, onClose, bottomInset }: Props) {
   const t = useTheme();
@@ -50,10 +42,17 @@ export function PlaceCard({ place, distance, onClose, bottomInset }: Props) {
         ))}
       </ScrollView>
 
-      <Pressable onPress={() => openDirections(place)} style={[styles.primary, { backgroundColor: t.accent }]}>
-        <Ionicons name="navigate" size={18} color="#FFFFFF" />
-        <Text style={styles.primaryText}>길찾기</Text>
-      </Pressable>
+      <View style={styles.actions}>
+        <Link href={{ pathname: '/place/[id]', params: { id: String(place.id) } }} asChild>
+          <Pressable style={[styles.secondary, { borderColor: t.line }]} accessibilityRole="link">
+            <Text style={[styles.secondaryText, { color: t.text }]}>상세 보기</Text>
+          </Pressable>
+        </Link>
+        <Pressable onPress={() => openDirections(place)} style={[styles.primary, { backgroundColor: t.accent }]}>
+          <Ionicons name="navigate" size={18} color={t.onAccent} />
+          <Text style={[styles.primaryText, { color: t.onAccent }]}>길찾기</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -71,6 +70,9 @@ const styles = StyleSheet.create({
   appText: { flex: 1, fontSize: 14 },
   videoBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   videoText: { fontSize: 13, fontWeight: '600' },
-  primary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 14, paddingVertical: 13 },
-  primaryText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+  actions: { flexDirection: 'row', gap: 8 },
+  secondary: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 14, borderWidth: 1, minHeight: 48 },
+  secondaryText: { fontSize: 15, fontWeight: '700' },
+  primary: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 14, minHeight: 48 },
+  primaryText: { fontSize: 15, fontWeight: '700' },
 });

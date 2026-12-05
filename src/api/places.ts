@@ -30,3 +30,6 @@ export type Place = {
 };
 
 export const fetchPlaces = () => apiGet<Place[]>('/places');
+
+export type Program = { id: string; name: string };
+export const fetchPrograms = () => apiGet<Program[]>('/programs');

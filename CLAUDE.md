@@ -7,6 +7,14 @@
 - 구조와 스펙은 MHz-FE(khamaeleon/MHz-FE)를 따른다: expo-router, TypeScript, zustand, AsyncStorage, `EXPO_PUBLIC_API_URL`.
 - 사용자는 한국어로 소통한다. 답변·커밋 메시지·주석은 한국어.
 
+## 화면 구조
+
+- `app/(tabs)/` 하단 탭: `index`(지도) · `list`(목록) · `programs`(프로그램 → 회차 → 가게) · `my`(가고 싶은 곳·가봤어요·설정)
+- `app/place/[id].tsx` 가게 상세 (지도 카드·목록·프로그램·MY 어디서든)
+- 상태: `src/store/places`(서버 데이터+캐시) · `location`(내 위치·권한) · `saved`(저장·가봤어요·지도 반경, 기기에만)
+- 색·글자 크기·모서리는 `src/theme.ts` 한 곳에. 화면 코드에 색 값을 직접 쓰지 않는다(디자인·테마는 나중에 바꿀 예정).
+- 시안: 디자인 캔버스 「맛캐스트 앱 메뉴·화면 시안」 (단, '1등만' 필터는 빼기로 함)
+
 ## 작업 규칙
 
 - 가게(Place)가 중심 단위. 한 가게가 여러 프로그램에 나오면 프로그램 뱃지(`ProgramBadges`)로 보여 준다. 그룹핑은 서버가 한다.
