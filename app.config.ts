@@ -15,7 +15,7 @@ const config: ExpoConfig = {
   version: '0.1.0',
   scheme: 'matcast',
   orientation: 'portrait',
-  userInterfaceStyle: 'automatic',
+  userInterfaceStyle: 'light', // 화이트 테마만 쓴다
   ios: {
     supportsTablet: false,
     bundleIdentifier: 'com.khamaeleon.matcast',

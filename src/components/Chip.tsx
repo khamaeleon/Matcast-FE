@@ -2,18 +2,20 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { font, radius, useTheme } from '../theme';
 
-type Props = { label: string; on?: boolean; dot?: string; onPress: () => void };
+/** color: 프로그램 칩 색 — 꺼지면 흰 바탕에 그 색 점, 켜지면 그 색으로 채움 */
+type Props = { label: string; on?: boolean; dot?: string; color?: string; onPress: () => void };
 
-/** 필터 칩 (전체 · 프로그램 · 반경 · 정렬) */
-export function Chip({ label, on = false, dot, onPress }: Props) {
+/** 필터 칩 (전체 · 프로그램 · 정렬) */
+export function Chip({ label, on = false, dot, color, onPress }: Props) {
   const t = useTheme();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
-      style={[styles.chip, { backgroundColor: on ? t.chipOn : t.chip, borderColor: on ? t.chipOn : t.line }]}
+      style={[styles.chip, { backgroundColor: on ? (color ?? t.chipOn) : t.chip, borderColor: on ? (color ?? t.chipOn) : t.line }]}
     >
+      {color && !on ? <View style={[styles.dot, { backgroundColor: color }]} /> : null}
       {dot ? <View style={[styles.dot, { backgroundColor: dot }]} /> : null}
       <Text style={[styles.text, { color: on ? t.onChipOn : t.text }]}>{label}</Text>
     </Pressable>

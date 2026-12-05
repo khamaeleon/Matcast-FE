@@ -7,6 +7,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { useLocationStore } from '../src/store/location';
 import { usePlacesStore } from '../src/store/places';
 import { useSavedStore } from '../src/store/saved';
+import { useThemeStore } from '../src/store/theme';
 import { useTheme } from '../src/theme';
 
 /**
@@ -31,12 +32,13 @@ export default function RootLayout() {
   useEffect(() => {
     usePlacesStore.getState().load();
     useSavedStore.getState().hydrate();
+    useThemeStore.getState().hydrate();
     useLocationStore.getState().locate();
   }, []);
 
   return (
     <SafeAreaProvider>
-      <StatusBar style="auto" />
+      <StatusBar style="dark" />
       <SystemBars>
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="(tabs)" />

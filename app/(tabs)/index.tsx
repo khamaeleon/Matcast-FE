@@ -44,6 +44,12 @@ export default function MapScreen() {
     () => filterPlaces(places, { query, programId }),
     [places, query, programId],
   );
+  // 프로그램 칩 색 = 가게 뱃지의 프로그램 색
+  const programColors = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const p of places) for (const b of p.programs) if (!m.has(b.id)) m.set(b.id, b.color);
+    return m;
+  }, [places]);
   const nearest = useMemo(() => sortPlaces(visible, 'distance', me)[0] ?? null, [visible, me]);
 
   useEffect(() => {
@@ -108,13 +114,14 @@ export default function MapScreen() {
 
       <View style={[styles.top, { top: 8 }]}>
         <SearchBar value={query} onChange={setQuery} elevated />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+        {/* 칩 줄은 화면 끝까지 스크롤되게(좌우 여백 밖으로 뺌), 여백은 첫 칩 앞과 마지막 칩 뒤에만 */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipRow} contentContainerStyle={styles.chips}>
           <Chip label="전체" on={programId === null} onPress={() => setProgramId(null)} />
           {programs.map((pr) => (
             <Chip
               key={pr.id}
               label={pr.name}
-              dot={places.find((p) => p.programs[0]?.id === pr.id)?.programs[0]?.color}
+              color={programColors.get(pr.id)}
               on={programId === pr.id}
               onPress={() => setProgramId(programId === pr.id ? null : pr.id)}
             />
@@ -165,7 +172,8 @@ export default function MapScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   top: { position: 'absolute', left: 16, right: 16, gap: 10 },
-  chips: { gap: 8, paddingRight: 8 },
+  chipRow: { marginHorizontal: -16 },
+  chips: { gap: 8, paddingHorizontal: 16 },
   banner: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, elevation: 6 },
   bannerText: { fontSize: 14, fontWeight: '600' },
   sheetHeader: { gap: 6, paddingBottom: 2 },
