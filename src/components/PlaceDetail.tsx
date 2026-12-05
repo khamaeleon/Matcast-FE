@@ -8,7 +8,7 @@ import { distanceMeters, formatDistance } from '../lib/geo';
 import { categoryLabel, episodeLabel, kakaoPlaceUrl, openDirections, videoUrl, winnerPrograms } from '../lib/links';
 import { useLocationStore } from '../store/location';
 import { useSavedStore } from '../store/saved';
-import { font, radius, useTheme } from '../theme';
+import { font, radius, tight, useTheme } from '../theme';
 import { IconAction } from './IconAction';
 import { PhotoStrip } from './PhotoStrip';
 import { ProgramBadges } from './ProgramBadges';
@@ -42,7 +42,12 @@ export function PlaceDetail({ place, showHeader = true }: { place: Place; showHe
       {showHeader ? <PlaceHeader place={place} distance={dist} /> : null}
 
       <View style={styles.icons}>
-        <IconAction icon="navigate" label="길찾기" primary onPress={() => openDirections(place)} />
+        {/* 길찾기는 메인색 큰 버튼, 나머지는 원형 아이콘 */}
+        <Pressable onPress={() => openDirections(place)} accessibilityRole="button" accessibilityLabel={`${place.name} 길찾기`}
+          style={[styles.go, { backgroundColor: t.brand }]}>
+          <Ionicons name="navigate" size={18} color={t.onBrand} />
+          <Text style={[styles.goText, { color: t.onBrand }]}>길찾기</Text>
+        </Pressable>
         <IconAction icon="call-outline" label={place.phone ? `전화 ${place.phone}` : '전화번호 없음'} disabled={!place.phone}
           onPress={() => place.phone && Linking.openURL(`tel:${place.phone}`)} />
         <IconAction icon="share-social-outline" label="공유" onPress={share} />
@@ -158,19 +163,21 @@ function InfoRow({ icon, text, onPress }: { icon: ComponentProps<typeof Ionicons
 const styles = StyleSheet.create({
   wrap: { gap: 16 },
   badges: { flexDirection: 'row', gap: 6, alignItems: 'center' },
-  name: { fontSize: 24, fontWeight: '900' },
+  name: { fontSize: font.title, fontWeight: '900', letterSpacing: tight.title },
   sub: { fontSize: font.small },
   icons: { flexDirection: 'row', gap: 10 },
   addr: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  nameSmall: { flexShrink: 1, fontSize: 22, fontWeight: '900' },
+  nameSmall: { flexShrink: 1, fontSize: 23, fontWeight: '900', letterSpacing: tight.title },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   addrRight: { flex: 1, textAlign: 'right' },
-  h2: { fontSize: font.h2, fontWeight: '700' },
-  info: { borderWidth: 1, borderRadius: radius.button, paddingHorizontal: 14, paddingVertical: 4 },
+  h2: { fontSize: font.h2, fontWeight: '900', letterSpacing: tight.h2 },
+  go: { flex: 1, height: 44, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  goText: { fontSize: font.body, fontWeight: '800', letterSpacing: tight.body },
+  info: { borderWidth: 1.5, borderRadius: radius.card, paddingHorizontal: 16, paddingVertical: 6 },
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
   infoText: { flex: 1, fontSize: 14 },
-  episode: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderWidth: 1, borderRadius: radius.button },
+  episode: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderWidth: 1.5, borderRadius: radius.card },
   thumb: { width: 88, height: 50, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   epTitle: { fontSize: 14, fontWeight: '700' },
   commentHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },

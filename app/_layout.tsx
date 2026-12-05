@@ -7,6 +7,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { useLocationStore } from '../src/store/location';
 import { usePlacesStore } from '../src/store/places';
 import { useSavedStore } from '../src/store/saved';
+import { useIntroStore } from '../src/store/intro';
 import { useThemeStore } from '../src/store/theme';
 import { useThemeMode } from '../src/theme';
 import { useTheme } from '../src/theme';
@@ -28,14 +29,16 @@ function SystemBars({ children }: { children: ReactNode }) {
   );
 }
 
-/** 앱 시작 시 한 번: 가게 데이터, 저장 기록, 내 위치 */
+/** 앱 시작 시 한 번: 가게 데이터, 저장 기록, 테마. 내 위치는 소개 화면을 본 뒤에만 묻는다 */
 export default function RootLayout() {
   const mode = useThemeMode();
   useEffect(() => {
     usePlacesStore.getState().load();
     useSavedStore.getState().hydrate();
     useThemeStore.getState().hydrate();
-    useLocationStore.getState().locate();
+    useIntroStore.getState().hydrate().then(() => {
+      if (useIntroStore.getState().seen) useLocationStore.getState().locate();
+    });
   }, []);
 
   return (
@@ -44,6 +47,7 @@ export default function RootLayout() {
       <SystemBars>
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="intro" options={{ animation: 'fade' }} />
           <Stack.Screen name="place/[id]" />
         </Stack>
       </SystemBars>

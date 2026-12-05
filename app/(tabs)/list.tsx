@@ -36,15 +36,12 @@ export default function ListScreen() {
   return (
     <View style={[styles.root, { backgroundColor: t.bg, paddingTop: 12 }]}>
       <View style={styles.head}>
-        <ScreenTitle>목록</ScreenTitle>
+        <ScreenTitle sub={me ? (sort === 'distance' ? `지금 위치에서 가까운 순, ${rows.length.toLocaleString()}곳` : `최신 회차 순, ${rows.length.toLocaleString()}곳`) : `위치를 켜면 가까운 순으로 보여 드려요, ${rows.length.toLocaleString()}곳`}>어디로 갈까요</ScreenTitle>
         <SearchBar value={query} onChange={setQuery} />
         <View style={styles.chips}>
           <Chip label="가까운 순" on={sort === 'distance'} onPress={() => setSort('distance')} />
           <Chip label="최신 회차 순" on={sort === 'recent'} onPress={() => setSort('recent')} />
         </View>
-        <Text style={[styles.meta, { color: t.sub }]}>
-          {me ? '내 위치 기준' : '위치를 모르면 거리 순 정렬이 되지 않아요'} · {rows.length}곳
-        </Text>
       </View>
       <FlatList
         ref={listRef}
@@ -65,7 +62,7 @@ export default function ListScreen() {
         contentContainerStyle={styles.list}
         refreshing={status === 'loading'}
         onRefresh={load}
-        renderItem={({ item }) => <PlaceRow place={item} distance={me ? formatDistance(distanceMeters(me, item)) : null} onPress={() => showOnMap(item.id)} />}
+        renderItem={({ item }) => <PlaceRow place={item} distance={me ? formatDistance(distanceMeters(me, item)) : null} onPress={() => showOnMap(item.id)} card />}
         ListEmptyComponent={
           <Text style={[styles.empty, { color: t.sub }]}>
             {status === 'error' ? '맛집 정보를 불러오지 못했어요. 당겨서 다시 시도해 주세요.' : '조건에 맞는 가게가 없어요'}
@@ -78,10 +75,10 @@ export default function ListScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  head: { paddingHorizontal: 20, gap: 12, paddingBottom: 4 },
+  head: { paddingHorizontal: 18, gap: 14, paddingBottom: 12, paddingTop: 8 },
   chips: { flexDirection: 'row', gap: 8 },
   meta: { fontSize: font.small },
-  list: { paddingHorizontal: 20, paddingBottom: 24 },
+  list: { paddingHorizontal: 18, paddingBottom: 24 },
   footer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, paddingVertical: 18, textAlign: 'center' },
   empty: { fontSize: font.small, paddingVertical: 40, textAlign: 'center' },
 });

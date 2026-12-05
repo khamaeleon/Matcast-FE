@@ -33,8 +33,8 @@ export function Chip({ label, on = false, dot, color, programId, onPress }: Prop
 }
 
 const styles = StyleSheet.create({
-  chip: { height: 36, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  chip: { height: 38, paddingHorizontal: 15, borderRadius: radius.pill, borderWidth: 1.5, flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   icon: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', marginLeft: -8 },
-  text: { fontSize: font.small, fontWeight: '600' },
+  text: { fontSize: font.small, fontWeight: '700' },
 });

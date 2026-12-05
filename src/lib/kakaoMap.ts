@@ -66,6 +66,8 @@ export function buildMapHtml(jsKey: string): string {
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>
   html,body,#map{margin:0;padding:0;width:100%;height:100%}
+  /* 지도 바탕(타일 그림)만 흑백으로 — 색은 가게 핀에만 남긴다(시안 E). 핀·묶음은 그림(img)이 아니라 영향 없음 */
+  #map img{filter:grayscale(1) contrast(.92) brightness(1.05)}
   body{font-family:-apple-system,'Noto Sans KR',sans-serif}
   /* 핀(A안): 물방울 + 프로그램 첫 글자, +N(다른 프로그램), 1등 왕관. 고르면 핀은 그대로 두고 위에 이름표만 */
   .pin{position:relative;display:flex;flex-direction:column;align-items:center;padding:10px 14px 4px}
@@ -93,12 +95,12 @@ export function buildMapHtml(jsKey: string): string {
   /* 내 위치: 가게 핀(물방울)과 헷갈리지 않게 동그란 점 + 레이더처럼 퍼지는 물결 두 겹 */
   .me{position:relative;width:64px;height:64px;display:flex;align-items:center;justify-content:center;pointer-events:none}
   .me i{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;
-        background:rgba(37,99,255,.22);border:1.5px solid rgba(37,99,255,.45);box-sizing:border-box;
+        background:rgba(123,97,255,.20);border:1.5px solid rgba(123,97,255,.40);box-sizing:border-box;
         animation:mepulse 2.4s ease-out infinite;transform:scale(.25);opacity:0}
   .me i+i{animation-delay:1.2s}
   .me b{position:relative;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);
         display:flex;align-items:center;justify-content:center}
-  .me b::after{content:'';width:12px;height:12px;border-radius:50%;background:#2563FF}
+  .me b::after{content:'';width:12px;height:12px;border-radius:50%;background:#7B61FF}
   @keyframes mepulse{0%{transform:scale(.25);opacity:.9}100%{transform:scale(1);opacity:0}}
 </style>
 <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(jsKey)}&libraries=clusterer&autoload=false"></script>

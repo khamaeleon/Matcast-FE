@@ -11,7 +11,7 @@ import { usePlacesStore } from '../../src/store/places';
 import { useSavedStore } from '../../src/store/saved';
 import { THEME_MODES, useThemeStore, type ThemeMode } from '../../src/store/theme';
 import { Chip } from '../../src/components/Chip';
-import { font, radius, useTheme } from '../../src/theme';
+import { font, radius, tight, useTheme } from '../../src/theme';
 
 const PERMISSION_TEXT = { unknown: '확인 중', granted: '허용됨', denied: '허용 안 됨 · 눌러서 다시 요청', blocked: '꺼짐 · 눌러서 설정 열기' } as const;
 
@@ -32,12 +32,12 @@ export default function MyScreen() {
 
   return (
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={[styles.content, { paddingTop: 12 }]}>
-      <ScreenTitle>MY</ScreenTitle>
+      <ScreenTitle sub="저장한 가게와 다녀온 가게">내 맛집</ScreenTitle>
 
       <View style={styles.tiles}>
         <Pressable onPress={() => setTab('saved')} accessibilityRole="button" accessibilityState={{ selected: tab === 'saved' }}
-          style={[styles.tile, { backgroundColor: t.accentSoft, borderColor: tab === 'saved' ? t.accent : 'transparent' }]}>
-          <Ionicons name="bookmark-outline" size={22} color={t.accent} />
+          style={[styles.tile, { backgroundColor: t.brandSoft, borderColor: tab === 'saved' ? t.brandLine : 'transparent' }]}>
+          <Ionicons name="bookmark-outline" size={22} color={t.text} />
           <Text style={[styles.tileTitle, { color: t.text }]}>가고 싶은 곳</Text>
           <Text style={[styles.tileSub, { color: t.sub }]}>{saved.length}곳</Text>
         </Pressable>
@@ -88,7 +88,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingBottom: 32, gap: 14 },
   tiles: { flexDirection: 'row', gap: 10 },
   tile: { flex: 1, borderRadius: radius.card, padding: 16, gap: 6, borderWidth: 2 },
-  tileTitle: { fontSize: font.body, fontWeight: '700' },
+  tileTitle: { fontSize: font.body + 1, fontWeight: '900', letterSpacing: tight.body },
   tileSub: { fontSize: 12 },
   empty: { fontSize: font.small, paddingVertical: 18 },
   section: { fontSize: font.small, fontWeight: '700', marginTop: 10 },

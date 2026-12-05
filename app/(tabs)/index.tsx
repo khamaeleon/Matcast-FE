@@ -1,20 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Chip } from '../../src/components/Chip';
 import { KakaoMap, type KakaoMapHandle } from '../../src/components/KakaoMap';
 import { LocateButton } from '../../src/components/LocateButton';
 import { DragSheet } from '../../src/components/DragSheet';
 import { PlaceDetail, PlaceHeader } from '../../src/components/PlaceDetail';
+import { ProgramTiles } from '../../src/components/ProgramTiles';
 import { SearchBar } from '../../src/components/SearchBar';
 import { filterPlaces } from '../../src/lib/filter';
 import { distanceMeters, formatDistance } from '../../src/lib/geo';
+import { programInfo } from '../../src/lib/programs';
 import { onPinTap } from '../../src/lib/sheet';
 import { placesToMarkers, type MapMessage } from '../../src/lib/kakaoMap';
 import { useLocationStore } from '../../src/store/location';
 import { useMapFocusStore } from '../../src/store/mapFocus';
 import { usePlacesStore } from '../../src/store/places';
-import { font, useTheme } from '../../src/theme';
+import { floating, radius, useTheme } from '../../src/theme';
 
 const KAKAO_JS_KEY = (process.env.EXPO_PUBLIC_KAKAO_JS_KEY ?? '').trim();
 /** 목록에서 고른 가게를 보여 줄 확대 수준 (카카오 지도 level, 작을수록 가까이) */
@@ -44,12 +45,8 @@ export default function MapScreen() {
     () => filterPlaces(places, { query, programId }),
     [places, query, programId],
   );
-  // 프로그램 칩 색 = 가게 뱃지의 프로그램 색
-  const programColors = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const p of places) for (const b of p.programs) if (!m.has(b.id)) m.set(b.id, b.color);
-    return m;
-  }, [places]);
+  // 프로그램 타일의 색·짧은 이름·가게 수
+  const info = useMemo(() => programInfo(places), [places]);
 
   useEffect(() => {
     if (ready) map.current?.run('setPlaces', placesToMarkers(visible));
@@ -117,21 +114,12 @@ export default function MapScreen() {
       {KAKAO_JS_KEY ? <KakaoMap ref={map} jsKey={KAKAO_JS_KEY} onMessage={onMapMessage} /> : null}
 
       <View style={[styles.top, { top: 8 }]}>
-        <SearchBar value={query} onChange={setQuery} elevated />
-        {/* 칩 줄은 화면 끝까지 스크롤되게(좌우 여백 밖으로 뺌), 여백은 첫 칩 앞과 마지막 칩 뒤에만 */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipRow} contentContainerStyle={styles.chips}>
-          <Chip label="전체" on={programId === null} onPress={() => setProgramId(null)} />
-          {programs.map((pr) => (
-            <Chip
-              key={pr.id}
-              label={pr.name}
-              color={programColors.get(pr.id)}
-              programId={pr.id}
-              on={programId === pr.id}
-              onPress={() => setProgramId(programId === pr.id ? null : pr.id)}
-            />
-          ))}
-        </ScrollView>
+        {/* 떠 있는 검색 카드: 검색 + 프로그램 타일(가로로 넘김) */}
+        <View style={[styles.searchCard, floating(t), { backgroundColor: t.card }]}>
+          <SearchBar value={query} onChange={setQuery} placeholder="어디서 먹을까요?" bare />
+          <View style={[styles.divider, { backgroundColor: t.line }]} />
+          <ProgramTiles programs={programs} info={info} total={places.length} selected={programId} onSelect={setProgramId} />
+        </View>
         {banner ? (
           <View style={[styles.banner, { backgroundColor: t.card }]}>
             <Text style={[styles.bannerText, { color: t.danger, flex: 1 }]}>{banner}</Text>
@@ -172,10 +160,10 @@ export default function MapScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  top: { position: 'absolute', left: 16, right: 16, gap: 10 },
-  chipRow: { marginHorizontal: -16 },
-  chips: { gap: 8, paddingHorizontal: 16 },
-  banner: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, elevation: 6 },
+  top: { position: 'absolute', left: 14, right: 14, gap: 10 },
+  searchCard: { borderRadius: radius.card, overflow: 'hidden' },
+  divider: { height: 1, marginHorizontal: 16 },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: radius.button, paddingHorizontal: 16, paddingVertical: 12, elevation: 6 },
   bannerText: { fontSize: 14, fontWeight: '600' },
   sheetHeader: { gap: 6, paddingBottom: 2 },
 });

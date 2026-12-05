@@ -1,8 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
+import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import type { ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
 
+import { useIntroStore } from '../../src/store/intro';
 import { useTheme } from '../../src/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -14,16 +16,20 @@ const icon = (name: IconName) =>
 /** 하단 탭: 지도 · 목록 · 프로그램 · MY */
 export default function TabsLayout() {
   const t = useTheme();
+  // 처음 켠 사람은 소개 화면부터(본 기록을 읽는 중이면 잠깐 아무것도 그리지 않는다)
+  const seen = useIntroStore((s) => s.seen);
+  if (seen === null) return null;
+  if (!seen) return <Redirect href="/intro" />;
   return (
     <Tabs
       // 시스템 영역은 루트(SystemBars)에서 이미 비워 뒀으니 탭 바가 또 더하지 않게 한다
       safeAreaInsets={{ top: 0, bottom: 0, left: 0, right: 0 }}
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: t.accent,
+        tabBarActiveTintColor: t.text,
         tabBarInactiveTintColor: t.sub,
-        tabBarStyle: { backgroundColor: t.card, borderTopColor: t.line },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+        tabBarStyle: { backgroundColor: t.card, borderTopWidth: 0, height: 64, paddingTop: 6, elevation: 0 },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '700' },
       }}
     >
       <Tabs.Screen name="index" options={{ title: '지도', tabBarIcon: icon('map-outline') }} />

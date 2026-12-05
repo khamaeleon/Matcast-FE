@@ -10,7 +10,7 @@ import { distanceMeters, formatDistance } from '../../src/lib/geo';
 import { episodeNo, videoUrl } from '../../src/lib/links';
 import { useLocationStore } from '../../src/store/location';
 import { usePlacesStore } from '../../src/store/places';
-import { font, radius, useTheme } from '../../src/theme';
+import { font, radius, tight, useTheme } from '../../src/theme';
 
 /**
  * 프로그램 탭: 처음엔 프로그램(카테고리) 카드만 → 카드를 누르면 그 프로그램의 회차 목록만 → 회차를 누르면 그 회차 가게.
@@ -48,7 +48,7 @@ export default function ProgramsScreen() {
           numColumns={2}
           columnWrapperStyle={styles.cardRow}
           contentContainerStyle={[styles.content, { gap: 12 }]}
-          ListHeaderComponent={<View style={{ paddingBottom: 2 }}><ScreenTitle>프로그램</ScreenTitle></View>}
+          ListHeaderComponent={<View style={{ paddingBottom: 2 }}><ScreenTitle sub="보고 싶은 방송을 골라 주세요">어떤 방송 맛집?</ScreenTitle></View>}
           renderItem={({ item: c }) => (
             <Pressable onPress={() => setProgramId(c.id)} accessibilityRole="button" accessibilityLabel={`${c.name}, 가게 ${c.placeCount}곳`}
               style={[styles.card, { borderColor: t.line, backgroundColor: t.card }]}>
@@ -119,14 +119,14 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   content: { paddingHorizontal: 20, paddingBottom: 24 },
   cardRow: { gap: 12 },
-  card: { flex: 1, maxWidth: '48.5%', borderWidth: 1, borderRadius: radius.card, padding: 16, gap: 8 },
-  cardIcon: { width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  card: { flex: 1, maxWidth: '48.5%', borderWidth: 1.5, borderRadius: radius.card, padding: 16, gap: 8 },
+  cardIcon: { width: 56, height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   back: { flexDirection: 'row', alignItems: 'center', gap: 2, alignSelf: 'flex-start', minHeight: 44 },
   backText: { fontSize: font.body, fontWeight: '600' },
   programHead: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   headIcon: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: font.title - 4, fontWeight: '900' },
-  cardName: { fontSize: font.body, fontWeight: '700' },
+  title: { fontSize: font.title, fontWeight: '900', letterSpacing: tight.title },
+  cardName: { fontSize: font.h2 - 1, fontWeight: '900', letterSpacing: tight.h2 },
   cardSub: { fontSize: 12 },
   ep: { borderBottomWidth: StyleSheet.hairlineWidth },
   epHead: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60 },

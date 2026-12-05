@@ -17,8 +17,8 @@ type Props = {
 /** 가게 상세의 둥근 아이콘 버튼 (길찾기·전화·공유·저장·가봤어요) */
 export function IconAction({ icon, label, onPress, primary, active, activeColor, disabled }: Props) {
   const t = useTheme();
-  const bg = primary ? t.accent : active ? t.soft : 'transparent';
-  const color = primary ? t.onAccent : active ? (activeColor ?? t.accent) : t.text;
+  const bg = primary ? t.brand : active ? t.soft : t.card;
+  const color = primary ? t.onBrand : active ? (activeColor ?? t.accent) : t.text;
   return (
     <Pressable
       onPress={onPress}
@@ -27,7 +27,7 @@ export function IconAction({ icon, label, onPress, primary, active, activeColor,
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected: active, disabled }}
-      style={[styles.btn, { backgroundColor: bg, borderColor: primary ? t.accent : active ? (activeColor ?? t.accent) : t.line, opacity: disabled ? 0.35 : 1 }]}
+      style={[styles.btn, { backgroundColor: bg, borderColor: primary ? t.brand : active ? (activeColor ?? t.accent) : t.line, opacity: disabled ? 0.35 : 1 }]}
     >
       <Ionicons name={icon} size={18} color={color} />
     </Pressable>
@@ -35,5 +35,5 @@ export function IconAction({ icon, label, onPress, primary, active, activeColor,
 }
 
 const styles = StyleSheet.create({
-  btn: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  btn: { width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
 });
