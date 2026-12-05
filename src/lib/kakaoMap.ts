@@ -1,4 +1,5 @@
 import type { Place } from '../api/places';
+import { programIcon } from './programIcons';
 
 /*
  * 카카오 지도는 WebView 안에서 JavaScript SDK 로 그린다(RN 네이티브 라이브러리가 없음).
@@ -17,6 +18,8 @@ export const CLUSTER_MIN_LEVEL = 6;
 export type MapMarker = {
   id: number; lat: number; lng: number; name: string;
   color: string; label: string; extra: number; win: boolean; colors: string[];
+  /** 첫 프로그램의 아이콘(SVG path 목록, lib/programIcons). 없으면 label(첫 글자) */
+  icon: string[] | null;
 };
 
 export type MapMessage =
@@ -36,6 +39,7 @@ export const placesToMarkers = (places: Place[]): MapMarker[] =>
     extra: Math.max(p.programs.length - 1, 0),
     win: p.appearances.some((a) => a.rank === 1),
     colors: p.programs.map((b) => b.color),
+    icon: p.programs[0] ? (programIcon(p.programs[0].id)?.small ?? null) : null,
   }));
 
 /** 지도 안의 전역 함수 호출. 값은 JSON 으로 넣고 '<' '>' 를 이스케이프해 문자열이 스크립트를 깨지 못하게 한다. */
@@ -56,7 +60,7 @@ export function parseMapMessage(data: string): MapMessage | null {
   }
 }
 
-/** WebView 에 넣을 지도 페이지. 핀·묶음은 디자인 시안 A안(물방울 핀 + 숫자 알약), 내 위치는 파란 점. */
+/** WebView 에 넣을 지도 페이지. 핀·묶음은 디자인 시안 A안(물방울 핀 + 숫자 알약, 핀 안은 프로그램 아이콘), 내 위치는 파란 점. */
 export function buildMapHtml(jsKey: string): string {
   return `<!DOCTYPE html><html><head>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
@@ -69,6 +73,7 @@ export function buildMapHtml(jsKey: string): string {
   .drop{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid #fff;
         box-shadow:0 2px 6px rgba(0,0,0,.28);box-sizing:border-box;display:flex;align-items:center;justify-content:center}
   .drop b{transform:rotate(45deg);font:900 12px sans-serif;color:#fff}
+  .drop .ic{transform:rotate(45deg)}
   .plus{position:absolute;top:-9px;right:-14px;min-width:18px;height:18px;border-radius:9px;background:#14161F;color:#fff;
         font:700 10px/18px sans-serif;text-align:center;border:2px solid #fff;padding:0 2px;box-sizing:content-box}
   .win{position:absolute;top:-10px;right:-13px;width:20px;height:20px;border-radius:10px;background:#F5B800;border:2px solid #fff;
@@ -105,6 +110,16 @@ export function buildMapHtml(jsKey: string): string {
   kakao.maps.load(function(){
     var map=new kakao.maps.Map(document.getElementById('map'),{center:new kakao.maps.LatLng(37.5663,126.9779),level:6});
     var pins={},overlays=[],me=null,selected=null;
+    // 프로그램 아이콘(흰 선) — 값은 앱 안의 고정 목록이지만 innerHTML 대신 DOM 으로 만든다
+    var NS='http://www.w3.org/2000/svg';
+    var iconSvg=function(paths,size,sw){
+      var svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      svg.setAttribute('width',size);svg.setAttribute('height',size);svg.setAttribute('viewBox','0 0 24 24');
+      svg.setAttribute('fill','none');svg.setAttribute('stroke','#fff');svg.setAttribute('stroke-width',sw);
+      svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('class','ic');
+      paths.forEach(function(d){var path=document.createElementNS(NS,'path');path.setAttribute('d',d);svg.appendChild(path);});
+      return svg;
+    };
     // 축소하면 가까운 핀을 묶어 알약으로: 가게 수 + 많이 나온 프로그램 색 점(최대 3개). 누르면 그 구역으로 확대.
     var clusterer=new kakao.maps.MarkerClusterer({map:map,averageCenter:true,minLevel:${CLUSTER_MIN_LEVEL},gridSize:70,minClusterSize:2,disableClickZoom:true});
     var countText=function(n){return n>=1000?(Math.round(n/100)/10)+'천':String(n);};
@@ -130,7 +145,9 @@ export function buildMapHtml(jsKey: string): string {
         var name=document.createElement('span');name.className='name';name.textContent=p.name;el.appendChild(name);
         var mk=document.createElement('div');mk.className='mk';el.appendChild(mk);
         var drop=document.createElement('div');drop.className='drop';drop.style.background=p.color;
-        var b=document.createElement('b');b.textContent=p.label;drop.appendChild(b);mk.appendChild(drop);
+        if(p.icon&&p.icon.length){drop.appendChild(iconSvg(p.icon,16,2.6));}
+        else{var b=document.createElement('b');b.textContent=p.label;drop.appendChild(b);}
+        mk.appendChild(drop);
         if(p.extra>0){var plus=document.createElement('span');plus.className='plus';plus.textContent='+'+p.extra;mk.appendChild(plus);}
         if(p.win){var w=document.createElement('span');w.className='win';
           w.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M3 18h18l-2-10-5 4-2-7-2 7-5-4z"/></svg>';

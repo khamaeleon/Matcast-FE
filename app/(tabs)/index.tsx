@@ -126,6 +126,7 @@ export default function MapScreen() {
               key={pr.id}
               label={pr.name}
               color={programColors.get(pr.id)}
+              programId={pr.id}
               on={programId === pr.id}
               onPress={() => setProgramId(programId === pr.id ? null : pr.id)}
             />
