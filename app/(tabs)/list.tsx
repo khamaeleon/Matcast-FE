@@ -3,6 +3,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native';
 
 import { Chip } from '../../src/components/Chip';
 import { PlaceRow } from '../../src/components/PlaceRow';
+import { showOnMap } from '../../src/lib/nav';
 import { ScreenTitle } from '../../src/components/ScreenTitle';
 import { SearchBar } from '../../src/components/SearchBar';
 import { filterPlaces, sortPlaces, type PlaceSort } from '../../src/lib/filter';
@@ -40,7 +41,7 @@ export default function ListScreen() {
         contentContainerStyle={styles.list}
         refreshing={status === 'loading'}
         onRefresh={load}
-        renderItem={({ item }) => <PlaceRow place={item} distance={me ? formatDistance(distanceMeters(me, item)) : null} />}
+        renderItem={({ item }) => <PlaceRow place={item} distance={me ? formatDistance(distanceMeters(me, item)) : null} onPress={() => showOnMap(item.id)} />}
         ListEmptyComponent={
           <Text style={[styles.empty, { color: t.sub }]}>
             {status === 'error' ? '맛집 정보를 불러오지 못했어요. 당겨서 다시 시도해 주세요.' : '조건에 맞는 가게가 없어요'}

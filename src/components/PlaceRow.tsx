@@ -6,14 +6,14 @@ import { font, useTheme } from '../theme';
 import { ProgramBadges } from './ProgramBadges';
 import { WinBadge } from './WinBadge';
 
-/** 목록·지도 시트·MY 에서 쓰는 가게 한 줄. 누르면 가게 상세. */
-export function PlaceRow({ place, distance }: { place: Place; distance: string | null }) {
+/** 목록·프로그램·MY 에서 쓰는 가게 한 줄. 누르면 기본은 가게 상세, onPress 를 주면 그 동작. */
+export function PlaceRow({ place, distance, onPress }: { place: Place; distance: string | null; onPress?: () => void }) {
   const t = useTheme();
   const a = place.appearances[0];
   const won = place.appearances.some((x) => x.rank === 1);
   const sub = a ? [`EP.${a.episodeNo} ${a.region}`, a.menu].filter(Boolean).join(' · ') : (place.address ?? '');
   return (
-      <Pressable onPress={() => openPlace(place.id)} style={[styles.row, { borderColor: t.line }]} accessibilityRole="link">
+      <Pressable onPress={onPress ?? (() => openPlace(place.id))} style={[styles.row, { borderColor: t.line }]} accessibilityRole="link">
         <View style={{ flex: 1, gap: 4 }}>
           <View style={styles.badges}>
             <ProgramBadges programs={place.programs} />

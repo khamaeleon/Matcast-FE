@@ -12,11 +12,14 @@ import { filterPlaces, sortPlaces } from '../../src/lib/filter';
 import { distanceMeters, formatDistance } from '../../src/lib/geo';
 import { placesToMarkers, type MapMessage } from '../../src/lib/kakaoMap';
 import { useLocationStore } from '../../src/store/location';
+import { useMapFocusStore } from '../../src/store/mapFocus';
 import { usePlacesStore } from '../../src/store/places';
 import { useSavedStore } from '../../src/store/saved';
 import { font, useTheme } from '../../src/theme';
 
 const KAKAO_JS_KEY = (process.env.EXPO_PUBLIC_KAKAO_JS_KEY ?? '').trim();
+/** 목록에서 고른 가게를 보여 줄 확대 수준 (카카오 지도 level, 작을수록 가까이) */
+const FOCUS_LEVEL = 3;
 const radiusLabel = (m: number) => (m >= 1000 ? `반경 ${m / 1000}km` : `반경 ${m}m`);
 
 /**
@@ -52,6 +55,25 @@ export default function MapScreen() {
     map.current?.run('setMe', me.lat, me.lng);
     map.current?.run('moveTo', me.lat, me.lng, 5);
   }, [ready, me]);
+  // 목록에서 가게를 누르면: 필터에 가려지면 풀고, 그 가게를 선택하고, 가까이 확대한다.
+  // (위의 내 위치 이동보다 뒤에 둬서, 둘이 같이 실행돼도 가게 쪽이 이긴다)
+  const focusReq = useMapFocusStore((s) => s.request);
+  const handledSeq = useRef(0);
+  useEffect(() => {
+    if (!focusReq || focusReq.seq === handledSeq.current) return;
+    const p = places.find((x) => x.id === focusReq.id);
+    if (!p) return;
+    if (!visible.some((x) => x.id === p.id)) {
+      setQuery('');
+      setProgramId(null);
+      setUseRadius(false);
+    }
+    setSelectedId(p.id);
+    setExpanded(false);
+    if (!ready) return; // 지도가 준비되면 다시 실행돼 확대한다
+    handledSeq.current = focusReq.seq;
+    map.current?.run('moveTo', p.lat, p.lng, FOCUS_LEVEL);
+  }, [focusReq, places, visible, ready]);
   useEffect(() => {
     if (ready) map.current?.run('setSelected', selectedId);
   }, [ready, selectedId]);
