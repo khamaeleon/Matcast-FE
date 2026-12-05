@@ -109,8 +109,7 @@ export function PlaceHeader({ place, distance, compact }: { place: Place; distan
       <View style={{ gap: 4 }}>
         <View style={styles.nameRow}>
           <Text accessibilityRole="header" style={[styles.nameSmall, { color: t.text }]} numberOfLines={1}>{place.name}</Text>
-          <ProgramBadges programs={place.programs} small />
-          {won ? <WinBadge small /> : null}
+          <ProgramBadges programs={place.programs} small winners={winnerPrograms(place)} />
         </View>
         <View style={styles.metaRow}>
           {meta ? <Text style={[styles.sub, { color: t.sub }]} numberOfLines={1}>{meta}</Text> : null}
@@ -143,6 +142,9 @@ export function PlaceHeader({ place, distance, compact }: { place: Place; distan
   );
 }
 
+/** 1등(rank=1)으로 나온 프로그램 id — 1등은 프로그램(또간집)마다의 개념이라 그 프로그램 뱃지에 붙인다 */
+const winnerPrograms = (place: Place) => [...new Set(place.appearances.filter((a) => a.rank === 1).map((a) => a.programId))];
+
 function InfoRow({ icon, text, onPress }: { icon: ComponentProps<typeof Ionicons>['name']; text: string | null | undefined; onPress?: () => void }) {
   const t = useTheme();
   if (!text) return null;
@@ -163,7 +165,7 @@ const styles = StyleSheet.create({
   icons: { flexDirection: 'row', gap: 10 },
   addr: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  nameSmall: { flexShrink: 1, fontSize: 19, fontWeight: '900' },
+  nameSmall: { flexShrink: 1, fontSize: 22, fontWeight: '900' },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   addrRight: { flex: 1, textAlign: 'right' },
   h2: { fontSize: font.h2, fontWeight: '700' },
