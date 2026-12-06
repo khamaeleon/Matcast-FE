@@ -37,6 +37,10 @@ npm test                    # jest-expo (거리·링크·캐시·지도 메시�
 npm run typecheck
 ```
 
+## 테스트 APK
+
+`npm run build:apk` (Mac) → `dist/matcast-<버전>-release.apk`(git 제외). 어드민 'APK 배포' 탭에 올리면 `https://matcast.api.adpilot.co.kr/download` 에서 받는다. 버전은 package.json·app.config.ts 를 같이 올린다.
+
 ## 빌드 (EAS)
 
 EAS 클라우드 빌드는 `.env` 를 올리지 않는다. 처음 한 번 EAS 환경변수로 넣는다(없으면 `app.config.ts` 가 빌드를 멈춘다):
