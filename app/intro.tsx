@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ProgramIcon } from '../src/components/ProgramIcon';
 import { programInfo } from '../src/lib/programs';
@@ -31,7 +31,19 @@ export default function IntroScreen() {
   };
   return (
     <View style={[styles.root, { backgroundColor: t.bg }]}>
-      <Text style={[styles.mark, { color: t.text }]}>맛캐스트</Text>
+      {/* 골목 지도 선화(ChatGPT 생성, 검은 선 + 투명) — 테마 색으로 옅게 칠한다 */}
+      <Image
+        source={require('../assets/intro-map.png')}
+        resizeMode="cover"
+        tintColor={t.sub}
+        style={[StyleSheet.absoluteFill, styles.bgMap]}
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+      />
+      <View style={styles.brandRow}>
+        <Image source={require('../assets/mark.png')} tintColor={t.text} style={styles.brandMark} accessibilityElementsHidden importantForAccessibility="no" />
+        <Text style={[styles.mark, { color: t.text }]}>맛캐스트</Text>
+      </View>
       <View style={{ gap: 18 }}>
         <Text accessibilityRole="header" style={[styles.hero, { color: t.text }]}>
           방송 나온 집,{'\n'}지금 내 근처{'\n'}
@@ -63,6 +75,9 @@ export default function IntroScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, paddingHorizontal: 26, paddingTop: 36, paddingBottom: 24, justifyContent: 'space-between' },
+  bgMap: { width: '100%', height: '100%', opacity: 0.16 },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  brandMark: { width: 30, height: 30 },
   mark: { fontSize: 26, fontWeight: '900', letterSpacing: -1.4 },
   hero: { fontSize: 50, lineHeight: 56, fontWeight: '900', letterSpacing: -2.6 },
   lead: { fontSize: 17, lineHeight: 26, fontWeight: '500', letterSpacing: tight.body },
