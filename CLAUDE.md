@@ -2,6 +2,7 @@
 
 방송 맛집 모음집 지도 앱. 지금 있는 곳 근처의 방송 맛집(첫 프로그램: 유튜브 「또간집」)을 지도 핀으로 보여 준다. React Native(Expo SDK 58).
 
+- 진행 상황·남은 확인: Matcast-BE `docs/handoff.md`
 - 설계·구현 계획: Matcast-BE `docs/superpowers/` (specs/2026-12-05-matcast-design.md, plans/2026-12-05-matcast-mvp.md)
 - 백엔드: https://github.com/khamaeleon/Matcast-BE — `GET /places`
 - 구조와 스펙은 MHz-FE(khamaeleon/MHz-FE)를 따른다: expo-router, TypeScript, zustand, AsyncStorage, `EXPO_PUBLIC_API_URL`.
