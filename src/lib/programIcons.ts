@@ -12,12 +12,12 @@ const face = [circle(12, 12, 8.5), 'M8.5 10.2h.01M15.5 10.2h.01', 'M8 13.5c1 2 2
 const bowl = 'M3.5 12.5h17a8.5 8.5 0 0 1-17 0Z';
 const medal = [circle(12, 9, 5.5), 'm8.6 13.4-1.6 7 5-2.4 5 2.4-1.6-7'];
 const crown = 'M4 8.5 7.5 13 12 6l4.5 7L20 8.5 18.5 17h-13Z';
-const heart = 'M12 19.5s-7.5-4.3-7.5-9.6A4.1 4.1 0 0 1 12 7.6a4.1 4.1 0 0 1 7.5 2.3c0 5.3-7.5 9.6-7.5 9.6Z';
+const star = 'm12 4 2.4 5 5.4.7-4 3.8 1 5.4L12 16.3 7.2 18.9l1-5.4-4-3.8 5.4-.7Z';
 const bubble = 'M4 7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-6l-4 3.5V16a3 3 0 0 1-3-3Z';
 
 export const PROGRAM_ICONS: Record<string, ProgramIconDef> = {
-  // 하트: 방송이 아니라 내가 직접 고른 가게
-  my_picks: { paths: [heart], small: [heart] },
+  // 별: 방송이 아니라 직접 추천하는 '추천 맛집'
+  my_picks: { paths: [star], small: [star] },
   // 집 + 다시 도는 화살표: '또 간 집'
   ttoganjip: { paths: house, small: house },
   // 혀를 내민 웃는 얼굴: 먹방의 '냠'
