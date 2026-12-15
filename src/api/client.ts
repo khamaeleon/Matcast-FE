@@ -1,8 +1,15 @@
+import { Platform } from 'react-native';
+
 /**
  * Matcast-BE API 클라이언트.
  * 주소는 빌드 시 EXPO_PUBLIC_API_URL 로 넣는다(.env). 예: https://matcast.api.adpilot.co.kr
+ * 웹 버전은 API 서버 아래(/web)에서 서비스하므로 EXPO_PUBLIC_WEB_SAME_ORIGIN=1 로 빌드하면 지금 페이지의 서버를 쓴다(CORS 없음).
+ * 로컬 웹(npm run web)은 EXPO_PUBLIC_WEB_API_URL(로컬 프록시)을 쓴다 — .env 에 없는 이름이라 .env 의 운영 주소에 가려지지 않는다.
  */
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? '').trim().replace(/\/+$/, '');
+const web = Platform.OS === 'web' && typeof window !== 'undefined';
+const sameOrigin = web && process.env.EXPO_PUBLIC_WEB_SAME_ORIGIN === '1';
+const webApi = web ? (process.env.EXPO_PUBLIC_WEB_API_URL ?? '').trim() : '';
+export const API_URL = (sameOrigin ? window.location.origin : webApi || (process.env.EXPO_PUBLIC_API_URL ?? '')).trim().replace(/\/+$/, '');
 export const isApiConfigured = API_URL !== '';
 
 const TIMEOUT_MS = 8000;

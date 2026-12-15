@@ -1,4 +1,4 @@
-import { buildMapHtml, CLUSTER_MIN_LEVEL, parseMapMessage, placesToMarkers, script } from '../src/lib/kakaoMap';
+import { buildMapHtml, CLUSTER_MIN_LEVEL, FIT_MIN_LEVEL, parseMapMessage, placesToMarkers, script } from '../src/lib/kakaoMap';
 import type { Place } from '../src/api/places';
 import { PROGRAM_ICONS } from '../src/lib/programIcons';
 
@@ -21,11 +21,31 @@ describe('buildMapHtml', () => {
     expect(html).toContain(`minLevel:${CLUSTER_MIN_LEVEL}`);
   });
 
-  it('A안: 물방울 핀(첫 글자·+N·1등 왕관·고르면 이름표), 묶음은 흰 알약에 가게 수와 프로그램 색 점', () => {
+  it('시안 C: 잉크색 원 핀(아이콘·+N·1등 빨간 점·고르면 이름표), 묶음은 가게 수 알약', () => {
     const html = buildMapHtml('k');
-    expect(html).toContain('.drop{');
+    expect(html).toContain('.dot{');
+    expect(html).toContain('.air{');
     expect(html).toContain("addListener(clusterer,'clustered'");
     expect(html).toContain('.pill{');
+  });
+
+  it('fitTo 는 지점들을 화면에 넣되 위아래 여백을 두고, FIT_MIN_LEVEL 보다 더 들어가지 않는다', () => {
+    const html = buildMapHtml('k');
+    expect(html).toContain('window.fitTo=function(points,padTop,padBottom)');
+    expect(html).toContain('map.setBounds(b,padTop,40,padBottom,40)');
+    expect(html).toContain(`map.setLevel(${FIT_MIN_LEVEL})`);
+  });
+
+  it('focusAbove 는 가게가 지도 가운데보다 offsetY 만큼 위에 보이게 옮긴다(반쯤 열린 시트에 가리지 않게)', () => {
+    const html = buildMapHtml('k');
+    expect(html).toContain('window.focusAbove=function(lat,lng,offsetY)');
+    expect(html).toContain('new kakao.maps.Point(pt.x,pt.y+offsetY)');
+  });
+
+  it('카드를 넘길 때 쓰는 panTo 는 확대 수준을 두고, 묶음 단계면 낱개 핀이 보이게 확대한다', () => {
+    const html = buildMapHtml('k');
+    expect(html).toContain('window.panTo=function(lat,lng)');
+    expect(html).toContain(`map.setLevel(${CLUSTER_MIN_LEVEL - 1})`);
   });
 
   it('핀 안에는 프로그램 아이콘(없으면 첫 글자)을 SVG 로 — innerHTML 이 아니라 DOM 으로 만든다', () => {
@@ -35,10 +55,10 @@ describe('buildMapHtml', () => {
 });
 
 describe('placesToMarkers', () => {
-  it('지도에 필요한 값만: 핀 색·글자는 첫 프로그램, 나머지 프로그램 수, 1등 여부, 프로그램 색 전부(묶음 점)', () => {
+  it('지도에 필요한 값만: 아이콘·첫 글자는 첫 프로그램, 나머지 프로그램 수, 1등 여부 (핀 색은 프로그램과 상관없이 한 색)', () => {
     expect(placesToMarkers([place])).toEqual([{
-      id: 7, lat: 37.56, lng: 127.01, name: '목포회관</script>', color: '#FF6B3D', label: '또', extra: 1, win: false,
-      colors: ['#FF6B3D', '#000000'], icon: PROGRAM_ICONS.ttoganjip.small,
+      id: 7, lat: 37.56, lng: 127.01, name: '목포회관</script>', label: '또', extra: 1, win: false,
+      icon: PROGRAM_ICONS.ttoganjip.small,
     }]);
   });
 

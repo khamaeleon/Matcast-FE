@@ -9,6 +9,7 @@ import { usePlacesStore } from '../src/store/places';
 import { useSavedStore } from '../src/store/saved';
 import { useIntroStore } from '../src/store/intro';
 import { useThemeStore } from '../src/store/theme';
+import { isPreview } from '../src/lib/preview';
 import { useThemeMode } from '../src/theme';
 import { useTheme } from '../src/theme';
 
@@ -37,7 +38,7 @@ export default function RootLayout() {
     useSavedStore.getState().hydrate();
     useThemeStore.getState().hydrate();
     useIntroStore.getState().hydrate().then(() => {
-      if (useIntroStore.getState().seen) useLocationStore.getState().locate();
+      if (useIntroStore.getState().seen && !isPreview) useLocationStore.getState().locate();
     });
   }, []);
 

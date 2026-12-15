@@ -1,10 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useMemo } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ProgramIcon } from '../src/components/ProgramIcon';
-import { programInfo } from '../src/lib/programs';
 import { useIntroStore } from '../src/store/intro';
 import { useLocationStore } from '../src/store/location';
 import { usePlacesStore } from '../src/store/places';
@@ -23,7 +21,6 @@ export default function IntroScreen() {
   const t = useTheme();
   const places = usePlacesStore((s) => s.places);
   const count = places.length;
-  const info = useMemo(() => programInfo(places), [places]);
   const start = async () => {
     await useIntroStore.getState().finish();
     useLocationStore.getState().locate();
@@ -41,7 +38,7 @@ export default function IntroScreen() {
         importantForAccessibility="no"
       />
       <View style={styles.brandRow}>
-        <Image source={require('../assets/mark.png')} tintColor={t.text} style={styles.brandMark} accessibilityElementsHidden importantForAccessibility="no" />
+        <Image source={require('../assets/icon.png')} style={styles.brandMark} accessibilityElementsHidden importantForAccessibility="no" />
         <Text style={[styles.mark, { color: t.text }]}>맛캐스트</Text>
       </View>
       <View style={{ gap: 18 }}>
@@ -55,9 +52,9 @@ export default function IntroScreen() {
       </View>
       <View style={styles.deco} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {DECO.map((d) => (
-          <View key={d.id} style={[styles.pin, { left: d.x, top: d.y, width: d.size, height: d.size, backgroundColor: info.get(d.id)?.color ?? t.sub, borderColor: t.card }]}>
+          <View key={d.id} style={[styles.pin, { left: d.x, top: d.y, width: d.size, height: d.size, backgroundColor: t.brand, borderColor: t.card }]}>
             <View style={{ transform: [{ rotate: '45deg' }] }}>
-              <ProgramIcon programId={d.id} size={d.size * 0.46} color={t.onAccent} strokeWidth={2.4} />
+              <ProgramIcon programId={d.id} size={d.size * 0.46} color={t.onBrand} strokeWidth={2.4} />
             </View>
           </View>
         ))}
@@ -77,7 +74,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, paddingHorizontal: 26, paddingTop: 36, paddingBottom: 24, justifyContent: 'space-between' },
   bgMap: { width: '100%', height: '100%', opacity: 0.16 },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  brandMark: { width: 30, height: 30 },
+  brandMark: { width: 30, height: 30, borderRadius: 7 },
   mark: { fontSize: 26, fontWeight: '900', letterSpacing: -1.4 },
   hero: { fontSize: 50, lineHeight: 56, fontWeight: '900', letterSpacing: -2.6 },
   lead: { fontSize: 17, lineHeight: 26, fontWeight: '500', letterSpacing: tight.body },

@@ -2,16 +2,19 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
 
 import { Chip } from '../../src/components/Chip';
+import { EmptyResults } from '../../src/components/EmptyResults';
 import { PlaceRow } from '../../src/components/PlaceRow';
 import { showOnMap } from '../../src/lib/nav';
+import { ScreenSkeleton } from '../../src/components/Skeleton';
 import { ScreenTitle } from '../../src/components/ScreenTitle';
 import { SearchBar } from '../../src/components/SearchBar';
-import { filterPlaces, sortPlaces, type PlaceSort } from '../../src/lib/filter';
+import { filterPlaces, relaxSuggestions, sortPlaces, type PlaceSort } from '../../src/lib/filter';
 import { distanceMeters, formatDistance } from '../../src/lib/geo';
 import { hasMore, pageOf } from '../../src/lib/paging';
 import { useLocationStore } from '../../src/store/location';
 import { usePlacesStore } from '../../src/store/places';
 import { font, useTheme } from '../../src/theme';
+import { TAB_BAR_HEIGHT } from '../../src/components/FloatingTabBar';
 
 /** 목록 탭: 검색, 가까운 순 / 최신 회차 순. 20개씩 보여 주고 끝까지 내리면 다음 20개를 붙인다. */
 export default function ListScreen() {
@@ -32,6 +35,8 @@ export default function ListScreen() {
   }, [places, query, sort]);
   const shown = useMemo(() => pageOf(rows, page), [rows, page]);
   const more = hasMore(rows, page);
+
+  if ((status === 'idle' || status === 'loading') && !places.length) return <ScreenSkeleton variant="list" />;
 
   return (
     <View style={[styles.root, { backgroundColor: t.bg, paddingTop: 12 }]}>
@@ -64,9 +69,15 @@ export default function ListScreen() {
         onRefresh={load}
         renderItem={({ item }) => <PlaceRow place={item} distance={me ? formatDistance(distanceMeters(me, item)) : null} onPress={() => showOnMap(item.id)} card />}
         ListEmptyComponent={
-          <Text style={[styles.empty, { color: t.sub }]}>
-            {status === 'error' ? '맛집 정보를 불러오지 못했어요. 당겨서 다시 시도해 주세요.' : '조건에 맞는 가게가 없어요'}
-          </Text>
+          status === 'error' ? (
+            <Text style={[styles.empty, { color: t.sub }]}>맛집 정보를 불러오지 못했어요. 당겨서 다시 시도해 주세요.</Text>
+          ) : (
+            <EmptyResults
+              title={query.trim() ? `‘${query.trim()}’ 맞는 가게가 없어요` : '가게가 없어요'}
+              suggestions={relaxSuggestions(places, { query })}
+              onApply={(f) => setQuery(f.query ?? '')}
+            />
+          )
         }
       />
     </View>
@@ -78,7 +89,7 @@ const styles = StyleSheet.create({
   head: { paddingHorizontal: 18, gap: 14, paddingBottom: 12, paddingTop: 8 },
   chips: { flexDirection: 'row', gap: 8 },
   meta: { fontSize: font.small },
-  list: { paddingHorizontal: 18, paddingBottom: 24 },
+  list: { paddingHorizontal: 18, paddingBottom: 24 + TAB_BAR_HEIGHT },
   footer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, paddingVertical: 18, textAlign: 'center' },
   empty: { fontSize: font.small, paddingVertical: 40, textAlign: 'center' },
 });

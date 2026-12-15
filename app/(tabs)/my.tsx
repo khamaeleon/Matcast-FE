@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { PlaceRow } from '../../src/components/PlaceRow';
+import { ScreenSkeleton } from '../../src/components/Skeleton';
 import { ScreenTitle } from '../../src/components/ScreenTitle';
 import { distanceMeters, formatDistance } from '../../src/lib/geo';
 import { useLocationStore } from '../../src/store/location';
@@ -12,15 +13,16 @@ import { useSavedStore } from '../../src/store/saved';
 import { THEME_MODES, useThemeStore, type ThemeMode } from '../../src/store/theme';
 import { Chip } from '../../src/components/Chip';
 import { font, radius, tight, useTheme } from '../../src/theme';
+import { TAB_BAR_HEIGHT } from '../../src/components/FloatingTabBar';
 
 const PERMISSION_TEXT = { unknown: '확인 중', granted: '허용됨', denied: '허용 안 됨 · 눌러서 다시 요청', blocked: '꺼짐 · 눌러서 설정 열기' } as const;
 
 /** MY 탭: 가고 싶은 곳 / 가봤어요(기기에만 저장), 설정 */
 export default function MyScreen() {
   const t = useTheme();
-  const places = usePlacesStore((s) => s.places);
+  const { places, status } = usePlacesStore();
   const { me, permission, locate } = useLocationStore();
-  const { saved, visited } = useSavedStore();
+  const { saved, visited, hydrated } = useSavedStore();
   const { mode, setMode } = useThemeStore();
   const [tab, setTab] = useState<'saved' | 'visited'>('saved');
   const list = useMemo(() => {
@@ -29,6 +31,8 @@ export default function MyScreen() {
   }, [tab, saved, visited, places]);
 
   const onPermission = () => (permission === 'blocked' ? Linking.openSettings() : locate());
+
+  if (!hydrated || ((status === 'idle' || status === 'loading') && !places.length)) return <ScreenSkeleton variant="my" />;
 
   return (
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={[styles.content, { paddingTop: 12 }]}>
@@ -85,7 +89,7 @@ export default function MyScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingBottom: 32, gap: 14 },
+  content: { paddingHorizontal: 20, paddingBottom: 32 + TAB_BAR_HEIGHT, gap: 14 },
   tiles: { flexDirection: 'row', gap: 10 },
   tile: { flex: 1, borderRadius: radius.card, padding: 16, gap: 6, borderWidth: 2 },
   tileTitle: { fontSize: font.body + 1, fontWeight: '900', letterSpacing: tight.body },

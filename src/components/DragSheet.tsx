@@ -1,74 +1,124 @@
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
-import { Animated, PanResponder, ScrollView, StyleSheet, View } from 'react-native';
+// 동작 기준: Lucian UX/UI Prompt #336 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#336
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, Animated, PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { clampOffset, snapExpanded } from '../lib/sheet';
+import { nextStop, projectSnap, rubberBand, SPRING } from '../lib/sheet';
 import { radius, useTheme } from '../theme';
 
 type Props = {
-  collapsedHeight: number;
-  expandedHeight: number;
-  expanded: boolean;
-  onExpandedChange: (v: boolean) => void;
-  /** 항상 보이는 손잡이 영역 — 여기를 끌어올리거나 누르면 펼친다 */
+  /** 멈추는 '보이는 높이'들, 작은 것부터. 0 이면 숨김 (예: [0, 절반, 전체]) */
+  stops: number[];
+  index: number;
+  onIndexChange: (i: number) => void;
+  /** 늘 위에 보이는 머리 — 여기를 끌거나 손잡이를 누른다 */
   header: ReactNode;
-  /** 펼쳤을 때 보이는 내용(스크롤) */
+  /** 펼친 내용. 맨 위 높이에서만 스크롤된다 */
   children: ReactNode;
-  /** 손잡이(막대+header) 높이가 정해지거나 바뀔 때 — 접힌 높이를 여기에 맞추면 header 까지만 보인다 */
-  onHeaderHeight?: (h: number) => void;
+  /** 보이는 높이를 따라가는 값 — 화면이 뒤 지도를 어둡게 하는 데 쓴다 */
+  value?: Animated.Value;
+  /** 스크린리더에 읽히는 높이 이름 */
+  names?: string[];
 };
 
-/** 위로 끌어올리는 하단 시트. 별도 네이티브 라이브러리 없이 Animated + PanResponder. */
-export function DragSheet({ collapsedHeight, expandedHeight, expanded, onExpandedChange, header, children, onHeaderHeight }: Props) {
+/** 끝을 넘겨 끌 때 시트 아래가 비어 보이지 않게 아래로 더 그려 둔다 */
+const OVERDRAW = 120;
+
+/**
+ * 세 높이에 멈추는 바텀 시트(별도 네이티브 라이브러리 없이 Animated + PanResponder).
+ * 끄는 동안 손을 그대로 따라오고, 놓으면 그 속도로 0.2초 뒤를 내다봐 가장 가까운 높이로 스프링처럼 살짝 넘쳤다 멈춘다.
+ * 끝을 넘겨 끌면 고무줄처럼 버티고, 손잡이를 누르면 한 단계씩 바뀐다. 모션 줄이기가 켜져 있으면 바로 그 자리로 간다.
+ */
+export function DragSheet({ stops, index, onIndexChange, header, children, value, names = ['닫힘', '절반', '전체'] }: Props) {
   const t = useTheme();
-  const range = Math.max(expandedHeight - collapsedHeight, 0);
-  const offset = useRef(new Animated.Value(expanded ? range : 0)).current;
-  const current = useRef(expanded ? range : 0);
+  const own = useRef(new Animated.Value(stops[index] ?? 0)).current;
+  const v = value ?? own;
+  const max = stops[stops.length - 1] ?? 0;
+  const min = stops[0] ?? 0;
+  const current = useRef(stops[index] ?? 0);
   const start = useRef(0);
+  const dragEnd = useRef(0);
+  const [reduce, setReduce] = useState(false);
 
   useEffect(() => {
-    const to = expanded ? range : 0;
+    AccessibilityInfo.isReduceMotionEnabled().then(setReduce).catch(() => {});
+    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduce);
+    return () => sub.remove();
+  }, []);
+
+  const animateTo = useCallback((to: number) => {
     current.current = to;
-    Animated.spring(offset, { toValue: to, useNativeDriver: true, bounciness: 0, speed: 18 }).start();
-  }, [expanded, range, offset]);
+    if (reduce) {
+      v.setValue(to);
+      return;
+    }
+    Animated.spring(v, { toValue: to, ...SPRING, useNativeDriver: true }).start();
+  }, [v, reduce]);
+
+  const target = stops[index] ?? 0;
+  useEffect(() => {
+    animateTo(target);
+  }, [target, animateTo]);
 
   const pan = useMemo(
     () =>
       PanResponder.create({
-        onStartShouldSetPanResponder: () => true,
+        onStartShouldSetPanResponder: () => false,
         onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dy) > 4,
+        // 손잡이(Pressable)를 누른 채 끌어도 시트가 가져간다
+        onMoveShouldSetPanResponderCapture: (_e, g) => Math.abs(g.dy) > 4,
         onPanResponderGrant: () => {
-          offset.stopAnimation((v) => (start.current = v));
+          v.stopAnimation((x) => (start.current = x));
         },
         onPanResponderMove: (_e, g) => {
-          const v = clampOffset(start.current - g.dy, range);
-          current.current = v;
-          offset.setValue(v);
+          const next = rubberBand(start.current - g.dy, min, max);
+          current.current = next;
+          v.setValue(next);
         },
         onPanResponderRelease: (_e, g) => {
-          const tapped = Math.abs(g.dy) < 6 && Math.abs(g.dx) < 6;
-          const next = tapped ? current.current < range / 2 : snapExpanded({ offset: current.current, velocityY: g.vy, range });
-          if (next === expanded) {
-            // 상태가 그대로면 effect 가 안 돌므로 직접 제자리로
-            Animated.spring(offset, { toValue: next ? range : 0, useNativeDriver: true, bounciness: 0, speed: 18 }).start();
-            current.current = next ? range : 0;
-          }
-          onExpandedChange(next);
+          dragEnd.current = Date.now();
+          const i = projectSnap(stops, current.current, -g.vy * 1000);
+          if (i === index) animateTo(stops[i]); // 그대로면 effect 가 안 도니 직접 제자리로
+          onIndexChange(i);
         },
+        onPanResponderTerminate: () => animateTo(stops[index] ?? 0),
       }),
-    [range, expanded, offset, onExpandedChange],
+    [v, min, max, stops, index, animateTo, onIndexChange],
   );
 
-  const translateY = offset.interpolate({ inputRange: [0, range || 1], outputRange: [range, 0], extrapolate: 'clamp' });
+  // 손잡이 누르기(끈 직후의 터치는 무시)
+  const onHandle = () => {
+    if (Date.now() - dragEnd.current < 350) return;
+    onIndexChange(nextStop(index, stops.length));
+  };
+
+  // 보이는 높이 → 아래로 밀어 둘 거리 (위로 고무줄처럼 넘으면 음수)
+  const translateY = Animated.subtract(max, v);
 
   return (
-    <Animated.View style={[styles.sheet, { height: expandedHeight, backgroundColor: t.card, transform: [{ translateY }] }]}>
-      <View {...pan.panHandlers} onLayout={(e) => onHeaderHeight?.(Math.ceil(e.nativeEvent.layout.height))} accessibilityRole="adjustable" accessibilityLabel={expanded ? '가게 정보 접기' : '가게 정보 펼치기'}
-        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-        onAccessibilityAction={(e) => onExpandedChange(e.nativeEvent.actionName === 'increment')}>
-        <View style={[styles.handle, { backgroundColor: t.line }]} />
+    <Animated.View
+      style={[styles.sheet, { height: max + OVERDRAW, bottom: -OVERDRAW, backgroundColor: t.card, shadowColor: t.shadow, transform: [{ translateY }] }]}
+      accessibilityLabel="가게 정보"
+    >
+      <View {...pan.panHandlers}>
+        <Pressable
+          onPress={onHandle}
+          hitSlop={{ top: 6, bottom: 6, left: 30, right: 30 }}
+          style={styles.grab}
+          accessibilityRole="adjustable"
+          accessibilityLabel={`시트 높이 바꾸기, 지금 ${names[index] ?? ''}`}
+          accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+          onAccessibilityAction={(e) =>
+            onIndexChange(Math.max(0, Math.min(stops.length - 1, index + (e.nativeEvent.actionName === 'increment' ? 1 : -1))))}
+        >
+          <View style={[styles.handle, { backgroundColor: t.line }]} />
+        </Pressable>
         {header}
       </View>
-      <ScrollView scrollEnabled={expanded} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        scrollEnabled={index === stops.length - 1}
+        contentContainerStyle={[styles.body, { paddingBottom: 32 + OVERDRAW }]}
+        showsVerticalScrollIndicator={false}
+      >
         {children}
       </ScrollView>
     </Animated.View>
@@ -77,9 +127,10 @@ export function DragSheet({ collapsedHeight, expandedHeight, expanded, onExpande
 
 const styles = StyleSheet.create({
   sheet: {
-    position: 'absolute', left: 0, right: 0, bottom: 0, borderTopLeftRadius: radius.card + 6, borderTopRightRadius: radius.card + 6,
-    paddingHorizontal: 18, elevation: 12, shadowColor: '#000', shadowOpacity: 0.14, shadowRadius: 12, shadowOffset: { width: 0, height: -2 },
+    position: 'absolute', left: 0, right: 0, borderTopLeftRadius: radius.card + 10, borderTopRightRadius: radius.card + 10,
+    paddingHorizontal: 18, elevation: 16, shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: -4 },
   },
-  handle: { width: 40, height: 4, borderRadius: 2, alignSelf: 'center', marginTop: 10, marginBottom: 10 },
-  body: { paddingTop: 16, paddingBottom: 32 },
+  grab: { alignSelf: 'center', paddingVertical: 10, paddingHorizontal: 20 },
+  handle: { width: 40, height: 5, borderRadius: 3 },
+  body: { paddingTop: 14 },
 });

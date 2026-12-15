@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { ScreenSkeleton } from '../../src/components/Skeleton';
 import { PlaceDetail } from '../../src/components/PlaceDetail';
 import { usePlacesStore } from '../../src/store/places';
 import { font, useTheme } from '../../src/theme';
@@ -10,7 +11,8 @@ import { font, useTheme } from '../../src/theme';
 export default function PlaceScreen() {
   const t = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const place = usePlacesStore((s) => s.places.find((p) => String(p.id) === id));
+  const { places, status } = usePlacesStore();
+  const place = places.find((p) => String(p.id) === id);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   return (
@@ -19,7 +21,7 @@ export default function PlaceScreen() {
         <Pressable onPress={back} style={[styles.round, { backgroundColor: t.soft }]} accessibilityLabel="뒤로">
           <Ionicons name="chevron-back" size={22} color={t.text} />
         </Pressable>
-        {place ? <PlaceDetail place={place} /> : (
+        {place ? <PlaceDetail place={place} /> : (status === 'idle' || status === 'loading') ? <ScreenSkeleton variant="detail" /> : (
           <Text style={{ color: t.sub, fontSize: font.body, paddingVertical: 40, textAlign: 'center' }}>가게를 찾을 수 없어요</Text>
         )}
       </ScrollView>

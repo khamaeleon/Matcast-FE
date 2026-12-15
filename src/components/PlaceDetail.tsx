@@ -10,6 +10,7 @@ import { useLocationStore } from '../store/location';
 import { useSavedStore } from '../store/saved';
 import { font, radius, tight, useTheme } from '../theme';
 import { IconAction } from './IconAction';
+import { PhotoSkeleton } from './Skeleton';
 import { PhotoStrip } from './PhotoStrip';
 import { ProgramBadges } from './ProgramBadges';
 import { WinBadge } from './WinBadge';
@@ -28,10 +29,12 @@ export function PlaceDetail({ place, showHeader = true }: { place: Place; showHe
   const kakaoUrl = kakaoPlaceUrl(place);
   const share = () => Share.share({ message: [place.name, place.address, kakaoUrl].filter(Boolean).join('\n') });
   const [extra, setExtra] = useState<PlaceDetails>(EMPTY_DETAILS);
+  const [detailsId, setDetailsId] = useState<number | null>(null);
   useEffect(() => {
     let alive = true;
     setExtra(EMPTY_DETAILS);
-    getPlaceDetails(place.id).then((d) => alive && setExtra(d));
+    setDetailsId(null);
+    getPlaceDetails(place.id).then((d) => { if (alive) { setExtra(d); setDetailsId(place.id); } });
     return () => {
       alive = false;
     };
@@ -57,7 +60,7 @@ export function PlaceDetail({ place, showHeader = true }: { place: Place; showHe
           active={isVisited} activeColor={t.info} onPress={() => toggle('visited', place.id)} />
       </View>
 
-      <PhotoStrip photos={extra.photos} />
+      {detailsId !== place.id ? <PhotoSkeleton /> : <PhotoStrip photos={extra.photos} />}
 
       <Text style={[styles.h2, { color: t.text }]}>가게 정보</Text>
       <View style={[styles.info, { borderColor: t.line }]}>

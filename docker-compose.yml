@@ -1,0 +1,24 @@
+# 맛캐스트 웹 버전 (Expo 웹 빌드 + nginx). 서버: /srv/matcast/Matcast-FE
+#   docker-compose up -d --build     # 빌드하고 띄우기 (코드를 받은 뒤에도 같은 명령)
+#   docker-compose logs -f web
+# 이 폴더 .env 의 EXPO_PUBLIC_KAKAO_JS_KEY 를 빌드에 쓴다. WEB_PORT 기본 4111(API 4110 옆).
+services:
+  web:
+    build:
+      context: .
+      args:
+        EXPO_PUBLIC_KAKAO_JS_KEY: ${EXPO_PUBLIC_KAKAO_JS_KEY:?EXPO_PUBLIC_KAKAO_JS_KEY 가 없어요(.env)}
+    image: matcast-web:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${WEB_PORT:-4111}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"

@@ -11,9 +11,9 @@ beforeEach(async () => {
   useThemeStore.setState({ mode: 'white' });
 });
 
-it('기본은 화이트 테마(흰 바탕)', () => {
+it('기본은 화이트 테마(크림 바탕)', () => {
   expect(useThemeStore.getState().mode).toBe('white');
-  expect(themeFor('white').bg).toBe('#FFFFFF');
+  expect(themeFor('white').bg).toBe('#FFF7EC');
 });
 
 it('다크 테마는 어두운 바탕·밝은 글자', () => {

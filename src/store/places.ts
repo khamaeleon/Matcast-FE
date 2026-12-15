@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 
 import { fetchPlaces, fetchPrograms, type Place, type Program } from '../api/places';
+import { withProgramColors } from '../lib/programColors';
 
 export const CACHE_KEY = 'matcast:places:v1';
 
@@ -22,14 +23,15 @@ export const usePlacesStore = create<State>((set) => ({
     let cached: Place[] | null = null;
     try {
       const raw = await AsyncStorage.getItem(CACHE_KEY);
-      cached = raw ? (JSON.parse(raw) as Place[]) : null;
-      if (cached) set({ places: cached });
+      // 배지 색은 앱 색(lib/programColors)으로 — 예전 캐시도 같은 색으로 보이게 읽을 때도 바꾼다
+      cached = raw ? withProgramColors(JSON.parse(raw) as Place[]) : null;
+      if (cached) set({ places: cached, programs: programsFromPlaces(cached) });
     } catch {
       cached = null;
     }
     try {
-      const places = await fetchPlaces();
-      set({ places, status: 'ready' });
+      const places = withProgramColors(await fetchPlaces());
+      set({ places, programs: programsFromPlaces(places), status: 'ready' });
       // 프로그램 목록은 없어도 지도는 돈다 — 실패하면 가게 뱃지에서 만든다
       fetchPrograms()
         .then((programs) => set({ programs }))
