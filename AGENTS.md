@@ -50,16 +50,17 @@ npm run apk -- 1.0.12          # (Mac) 버전 맞춤 → 릴리스 APK → dist/
 
 ## 웹 버전 (어드민 휴대폰 미리보기)
 
-같은 코드를 Expo 웹으로 빌드해 `https://matcast.api.adpilot.co.kr/web/` 에서 서비스한다(새 도메인·인증서 없이, 카카오 지도 등록 도메인 그대로). 어드민 오른쪽 휴대폰 틀이 `/web/?preview=1` 을 띄운다.
+같은 코드를 Expo 웹으로 빌드해 `https://matcast.adpilot.co.kr/` (도메인 루트)에서 서비스한다. API 는 `https://matcast.api.adpilot.co.kr` 를 그대로 부른다(서버가 공개 API 에 CORS `*` 허용). 어드민 오른쪽 휴대폰 틀이 `?preview=1` 로 띄운다(BE `.env` `WEB_APP_URL`).
 
-- 빌드·서비스: `Dockerfile` + `docker-compose.yml`(서버 `/srv/matcast/Matcast-FE`, 이 폴더 `.env` 의 `EXPO_PUBLIC_KAKAO_JS_KEY` 필요) → 컨테이너 `127.0.0.1:4111`. 서버 nginx 가 `/web/` 을 떼고 넘긴다(Matcast-BE `deploy/nginx-matcast.conf`).
+- 빌드·서비스: `Dockerfile` + `docker-compose.yml`(서버 `/srv/matcast/Matcast-FE`, 이 폴더 `.env` 의 `EXPO_PUBLIC_KAKAO_JS_KEY` 필요) → 컨테이너 `127.0.0.1:4111`. 서버 nginx: `deploy/nginx-matcast-web.conf`.
   ```bash
   cd /srv/matcast/Matcast-FE && git pull && docker-compose up -d --build
   ```
-- 빌드 환경변수: `EXPO_WEB_BASE_URL=/web`(주소 접두어, 앱 빌드에는 안 줌), `EXPO_PUBLIC_WEB_SAME_ORIGIN=1`(API 를 지금 페이지 서버로 — CORS 없음).
+- 번들 안의 경로·API 주소는 빌드 때 정해진다. 경로 아래(예: `/web`)에서 서비스하면 `WEB_BASE_URL=/web docker-compose up -d --build`. 주소와 빌드 경로가 다르면 HTML 은 200 인데 화면이 하얗다(스크립트 요청이 index.html 로 돌아옴).
+- 카카오 지도: 카카오 디벨로퍼스 [플랫폼 > Web] 에 `https://matcast.adpilot.co.kr` 가 등록돼 있어야 뜬다(JS 키는 앱과 같음).
 - 지도: 웹에서는 `src/components/KakaoMapFrame.tsx`(같은 지도 HTML 을 srcdoc iframe 으로). `KakaoMap` 이 `Platform.OS` 로 고른다.
 - `?preview=1`(`src/lib/preview.ts`): 소개 화면·위치 권한을 건너뛴다.
-- 로컬: `npm run web` → http://localhost:19100(쓰이고 있으면 다음 빈 포트, `WEB_PORT` 로 지정) (`scripts/web-local.mjs`). 운영 API 를 로컬 프록시(웹 포트 다음 빈 포트, GET 만)로 받아 실데이터로 본다(`EXPO_PUBLIC_WEB_API_URL`). 앱 개발 서버(8081)와 Metro 캐시를 따로 쓴다. 지도는 카카오 [플랫폼 > Web] 에 `http://localhost:19100` 을 등록해야 뜬다.
+- 로컬: `npm run web` → http://localhost:19100(쓰이고 있으면 다음 빈 포트, `WEB_PORT` 로 지정) (`scripts/web-local.mjs`). 운영 API 를 로컬 프록시(GET 만)로 받아 실데이터로 본다(`EXPO_PUBLIC_WEB_API_URL`). 앱 개발 서버(8081)와 Metro 캐시를 따로 쓴다. 지도는 `http://localhost:19100` 도 등록해야 뜬다.
 
 ## 테스트 APK
 

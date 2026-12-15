@@ -8,6 +8,10 @@ services:
       context: .
       args:
         EXPO_PUBLIC_KAKAO_JS_KEY: ${EXPO_PUBLIC_KAKAO_JS_KEY:?EXPO_PUBLIC_KAKAO_JS_KEY 가 없어요(.env)}
+        # 웹은 API 서버 주소로 고정(.env 의 EXPO_PUBLIC_API_URL 이 로컬 주소여도 섞이지 않게). 바꾸려면 WEB_API_URL
+        EXPO_PUBLIC_API_URL: ${WEB_API_URL:-https://matcast.api.adpilot.co.kr}
+        # 도메인 루트에서 서비스(https://matcast.adpilot.co.kr/). 경로 아래면 WEB_BASE_URL=/web
+        EXPO_WEB_BASE_URL: ${WEB_BASE_URL:-}
     image: matcast-web:latest
     restart: unless-stopped
     ports:

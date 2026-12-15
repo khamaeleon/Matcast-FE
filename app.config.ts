@@ -42,8 +42,8 @@ const config: ExpoConfig = {
     ['expo-build-properties', { android: { buildArchs: ['arm64-v8a'] } }],
   ],
   web: { favicon: './assets/favicon.png', output: 'single', bundler: 'metro' },
-  // 웹 버전은 API 서버 아래 /web 에서 서비스한다(matcast.api.adpilot.co.kr/web — 새 도메인·인증서 없이, 카카오 지도 등록 도메인 그대로).
-  // 웹 빌드(Dockerfile.web)에서만 EXPO_WEB_BASE_URL=/web 을 준다. 앱(APK) 빌드에는 영향 없음
+  // 웹 버전은 https://matcast.adpilot.co.kr/ (도메인 루트). 경로 아래에서 서비스할 때만 웹 빌드에 EXPO_WEB_BASE_URL(예: /web)을 준다.
+  // 앱(APK) 빌드에는 영향 없음
   experiments: { typedRoutes: false, ...(process.env.EXPO_WEB_BASE_URL ? { baseUrl: process.env.EXPO_WEB_BASE_URL } : {}) },
 };
 
