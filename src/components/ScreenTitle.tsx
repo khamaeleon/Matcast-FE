@@ -1,8 +1,8 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { font, tight, useTheme } from '../theme';
+import { display, font, tight, useTheme } from '../theme';
 
-/** 화면 큰 제목(굵고 자간 좁게) + 한 줄 설명 */
+/** 화면 큰 제목(Jua) + 한 줄 설명 */
 export function ScreenTitle({ children, sub }: { children: string; sub?: string }) {
   const t = useTheme();
   return (
@@ -14,6 +14,6 @@ export function ScreenTitle({ children, sub }: { children: string; sub?: string 
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: font.hero, fontWeight: '900', letterSpacing: tight.hero },
+  title: { ...display, fontSize: font.hero },
   sub: { fontSize: font.body, fontWeight: '500', letterSpacing: tight.body },
 });

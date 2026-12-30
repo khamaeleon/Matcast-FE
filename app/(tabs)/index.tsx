@@ -10,7 +10,7 @@ import { DragSheet } from '../../src/components/DragSheet';
 import { EmptyResults } from '../../src/components/EmptyResults';
 import { PlaceCarousel, CAROUSEL_HEIGHT } from '../../src/components/PlaceCarousel';
 import { PlaceDetail, PlaceHeader } from '../../src/components/PlaceDetail';
-import { MapSkeleton } from '../../src/components/Skeleton';
+import { CarouselSkeleton, MapSkeleton } from '../../src/components/Skeleton';
 import { TAB_BAR_HEIGHT } from '../../src/components/FloatingTabBar';
 import { fitPoints, nearestPlaces } from '../../src/lib/carousel';
 import { filterPlaces, relaxSuggestions, type PlaceFilter } from '../../src/lib/filter';
@@ -22,14 +22,14 @@ import { placesToMarkers, type MapMessage } from '../../src/lib/kakaoMap';
 import { useLocationStore } from '../../src/store/location';
 import { useMapFocusStore } from '../../src/store/mapFocus';
 import { usePlacesStore } from '../../src/store/places';
-import { radius, useTheme } from '../../src/theme';
+import { floating, GUTTER, radius, useTheme } from '../../src/theme';
 
 const KAKAO_JS_KEY = (process.env.EXPO_PUBLIC_KAKAO_JS_KEY ?? '').trim();
 /** 목록에서 고른 가게를 보여 줄 확대 수준 (카카오 지도 level, 작을수록 가까이) */
 const FOCUS_LEVEL = 3;
 
 /**
- * 지도 탭(시안 C + A 카드): 위는 채널 바(검색 + 프로그램 채널), 아래는 가까운 가게 카드 넘기기.
+ * 지도 탭: 위는 채널 바(검색 + 프로그램 알약), 아래는 가까운 가게 카드 넘기기.
  * - 카드를 넘기면 가운데 가게가 선택되고 지도가 그 가게로 옮겨 간다. 핀을 누르면 그 카드로 넘어간다.
  * - 카드를 누르거나 고른 핀을 한 번 더 누르면 가게 상세 시트가 올라온다(끌어내리면 닫힘).
  * - 카드는 기준점(내 위치, 카드 밖의 가게를 고르면 그 가게)에서 가까운 순.
@@ -39,8 +39,12 @@ export default function MapScreen() {
   const map = useRef<KakaoMapHandle>(null);
   const { places, programs, status, load } = usePlacesStore();
   const { me, locate } = useLocationStore();
+  const loadingPlaces = (status === 'idle' || status === 'loading') && !places.length;
   const [ready, setReady] = useState(false);
-  const [mapError, setMapError] = useState<string | null>(KAKAO_JS_KEY ? null : '카카오 JS 키가 설정되지 않았어요');
+  const [mapError, setMapError] = useState(!KAKAO_JS_KEY);
+  /** 다시 시도할 때마다 지도를 새로 띄운다 */
+  const [mapTry, setMapTry] = useState(0);
+  const readyRef = useRef(false);
   const [query, setQuery] = useState('');
   const [programId, setProgramId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -93,19 +97,26 @@ export default function MapScreen() {
   // 목록에서 가게를 누르면: 필터에 가려지면 풀고, 그 가게를 선택하고, 가까이 확대한다.
   // (위의 내 위치 이동보다 뒤에 둬서, 둘이 같이 실행돼도 가게 쪽이 이긴다)
   const focusReq = useMapFocusStore((s) => s.request);
-  const handledSeq = useRef(0);
+  const pickedSeq = useRef(0); // 고르기까지 한 요청
+  const handledSeq = useRef(0); // 지도 이동까지 끝난 요청
   useEffect(() => {
     if (!focusReq || focusReq.seq === handledSeq.current) return;
     const p = places.find((x) => x.id === focusReq.id);
     if (!p) return;
-    if (!visible.some((x) => x.id === p.id)) {
-      setQuery('');
-      setProgramId(null);
+    // 고르는 것은 요청마다 한 번만 — 지도가 늦거나 실패한 동안 다시 실행돼 그사이 한 검색·선택을 되돌리지 않게
+    const first = pickedSeq.current !== focusReq.seq;
+    if (first) {
+      pickedSeq.current = focusReq.seq;
+      if (!visible.some((x) => x.id === p.id)) {
+        setQuery('');
+        setProgramId(null);
+      }
+      select(p);
+      setSheet(0);
     }
-    select(p);
-    setSheet(0);
     if (!ready) return; // 지도가 준비되면 다시 실행돼 확대한다
     handledSeq.current = focusReq.seq;
+    if (!first && selectedRef.current !== p.id) return; // 기다리는 사이 다른 가게를 골랐다
     fitted.current = true;
     map.current?.run('moveTo', p.lat, p.lng, FOCUS_LEVEL);
   }, [focusReq, places, visible, ready, select]);
@@ -126,14 +137,27 @@ export default function MapScreen() {
     if (next.expand) setSheet((v) => Math.max(v, 1));
   };
   const onMapMessage = useCallback((m: MapMessage) => {
-    if (m.type === 'ready') setReady(true);
+    if (m.type === 'ready') {
+      readyRef.current = true;
+      setReady(true);
+    }
     else if (m.type === 'select') pinRef.current(m.id);
     else if (m.type === 'mapClick') {
       setSelectedId(null);
       setSheet(0);
     }
-    else setMapError(m.message);
+    else {
+      console.warn('지도 오류:', m.message); // 원인은 개발자용으로만 남긴다
+      if (!readyRef.current) setMapError(true); // 지도가 뜬 뒤의 작은 오류는 화면을 막지 않는다
+    }
   }, []);
+  const retry = () => {
+    if (mapError && KAKAO_JS_KEY) {
+      setMapError(false);
+      setMapTry((n) => n + 1);
+    }
+    if (status === 'error') load();
+  };
 
   const onLocate = useCallback(async () => {
     const c = me ?? (await locate());
@@ -172,7 +196,7 @@ export default function MapScreen() {
 
   const selected = visible.find((p) => p.id === selectedId) ?? null;
   const dist = (p: { lat: number; lng: number }) => (me ? formatDistance(distanceMeters(me, p)) : null);
-  const banner = mapError ?? (status === 'error' ? '맛집 정보를 불러오지 못했어요' : null);
+  const banner = mapError ? '지도를 불러오지 못했어요\n인터넷 연결을 확인해 주세요' : status === 'error' ? '맛집 정보를 불러오지 못했어요' : null;
   // 상세 시트가 멈추는 높이: 닫힘(카드가 보임) · 절반(지도와 함께 사진·길찾기까지) · 전체(위에 지도 조금 남김)
   // 가게 상세(시트 절반·전체)가 열린 동안은 하단 탭 바를 숨기고 시트가 그 자리까지 내려온다
   const barHidden = sheet > 0 && !!selected;
@@ -183,7 +207,8 @@ export default function MapScreen() {
   // 탭 바는 화면 위에 떠 있어서 시트·카드는 그 위 영역(areaH) 안에서 계산한다(탭 바를 숨기면 화면 끝까지)
   const bottomInset = barHidden ? 0 : TAB_BAR_HEIGHT;
   const areaH = Math.max(screenH - bottomInset, 0);
-  const halfH = Math.round(areaH * 0.52);
+  // 절반이라도 이름·대표 이미지·버튼·길찾기(약 400)까지는 보이게. 작은 화면에서는 2/3 를 넘지 않는다
+  const halfH = Math.round(Math.max(areaH * 0.52, Math.min(404, areaH * 0.66)));
   const fullH = Math.max(areaH - 48, halfH + 1);
   const stops = useMemo(() => [0, halfH, fullH], [halfH, fullH]);
   // 절반으로 열면: 고른 가게가 채널 바와 시트 사이(가리지 않는 곳) 가운데에 오게 지도를 옮긴다
@@ -222,7 +247,7 @@ export default function MapScreen() {
   return (
     <View style={[styles.root, { backgroundColor: t.bg }]} onLayout={(e) => setScreenH(e.nativeEvent.layout.height)}>
       <Animated.View style={[StyleSheet.absoluteFill, styles.mapWrap, { transform: [{ scale: mapScale }] }]}>
-        {KAKAO_JS_KEY ? <KakaoMap ref={map} jsKey={KAKAO_JS_KEY} onMessage={onMapMessage} /> : null}
+        {!mapError ? <KakaoMap key={mapTry} ref={map} jsKey={KAKAO_JS_KEY} onMessage={onMapMessage} /> : null}
       </Animated.View>
 
       {!ready && !mapError ? <MapSkeleton /> : null}
@@ -235,18 +260,16 @@ export default function MapScreen() {
           total={places.length}
           selected={programId}
           onSelect={setProgramId}
-          loading={(status === 'idle' || status === 'loading') && !places.length}
+          loading={loadingPlaces}
           suggestions={suggestions}
           onPick={onPickSuggestion}
         />
         {banner ? (
-          <View style={[styles.banner, { backgroundColor: t.card }]}>
+          <View style={[styles.banner, floating(t), { backgroundColor: t.card }]}>
             <Text style={[styles.bannerText, { color: t.danger, flex: 1 }]}>{banner}</Text>
-            {status === 'error' && !mapError ? (
-              <Pressable onPress={load} hitSlop={8}>
-                <Text style={[styles.bannerText, { color: t.accent }]}>다시 시도</Text>
-              </Pressable>
-            ) : null}
+            <Pressable onPress={retry} hitSlop={14} accessibilityRole="button">
+              <Text style={[styles.bannerText, { color: t.accent }]}>다시 시도</Text>
+            </Pressable>
           </View>
         ) : null}
       </View>
@@ -258,16 +281,16 @@ export default function MapScreen() {
           <EmptyResults floating title={emptyTitle} sub={emptySub} suggestions={relax} onApply={applyRelax} />
         </View>
       ) : (
-        <LocateButton onPress={onLocate} bottom={(cards.length ? CAROUSEL_HEIGHT + 4 : 16)} />
+        <LocateButton onPress={onLocate} bottom={(cards.length || loadingPlaces ? CAROUSEL_HEIGHT + 4 : 16)} />
       )}
 
       {cards.length ? (
         <View style={styles.cards}>
           <PlaceCarousel places={cards} selectedId={selectedId} distanceOf={dist} onSelect={onSwipe} onOpen={onOpen} />
         </View>
-      ) : null}
+      ) : loadingPlaces && (ready || mapError) ? <View style={styles.cards} pointerEvents="none"><CarouselSkeleton /></View> : null}
 
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#000', opacity: dim }]} />
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: t.dim, opacity: dim }]} />
 
       {screenH > 0 && selected ? (
         <DragSheet
@@ -281,7 +304,7 @@ export default function MapScreen() {
             </View>
           }
         >
-          <PlaceDetail place={selected} showHeader={false} />
+          <PlaceDetail key={selected.id} place={selected} sheet active={sheet > 0} />
         </DragSheet>
       ) : null}
       </View>
@@ -296,7 +319,7 @@ const styles = StyleSheet.create({
   // 닫힌 시트가 이 영역 아래(탭 바 자리)로 비쳐 보이지 않게 자른다
   area: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden' },
   cards: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  banner: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: radius.button, paddingHorizontal: 16, paddingVertical: 12, marginHorizontal: 14, elevation: 6 },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: radius.button, paddingHorizontal: 16, paddingVertical: 12, marginHorizontal: GUTTER },
   bannerText: { fontSize: 14, fontWeight: '600' },
   sheetHeader: { gap: 6, paddingBottom: 2 },
 });

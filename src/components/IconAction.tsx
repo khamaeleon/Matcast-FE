@@ -1,39 +1,43 @@
-import { Ionicons } from '@expo/vector-icons';
-import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text } from 'react-native';
 
-import { useTheme } from '../theme';
+import { usePop } from '../lib/motion';
+import { cardShadow, font, radius, tight, useTheme } from '../theme';
+import { Icon, type IconName } from './Icon';
 
 type Props = {
-  icon: ComponentProps<typeof Ionicons>['name'];
+  icon: IconName;
+  /** 버튼에 보이는 글 */
+  title: string;
+  /** 스크린리더에 읽히는 이름(무엇이 일어나는지) */
   label: string;
   onPress: () => void;
-  primary?: boolean;
-  active?: boolean;
-  activeColor?: string;
+  /** 켜고 끄는 버튼이면 지금 상태 — 켜지면 아이콘이 통 튄다 */
+  on?: boolean;
   disabled?: boolean;
 };
 
-/** 가게 상세의 둥근 아이콘 버튼 (길찾기·전화·공유·저장·가봤어요) */
-export function IconAction({ icon, label, onPress, primary, active, activeColor, disabled }: Props) {
+/** 가게 상세의 네모 버튼(저장·가봤어요·전화·공유). 켜짐은 색과 함께 아이콘 모양도 바뀐다 */
+export function IconAction({ icon, title, label, onPress, on, disabled }: Props) {
   const t = useTheme();
-  const bg = primary ? t.brand : active ? t.soft : t.card;
-  const color = primary ? t.onBrand : active ? (activeColor ?? t.accent) : t.text;
+  const pop = usePop(!!on);
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      hitSlop={6}
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ selected: active, disabled }}
-      style={[styles.btn, { backgroundColor: bg, borderColor: primary ? t.brand : active ? (activeColor ?? t.accent) : t.line, opacity: disabled ? 0.35 : 1 }]}
+      accessibilityState={{ selected: on, disabled: !!disabled }}
+      style={[styles.btn, cardShadow(t, 4), { backgroundColor: on ? t.brandSoft : t.card, opacity: disabled ? 0.45 : 1 }]}
     >
-      <Ionicons name={icon} size={18} color={color} />
+      <Animated.View style={pop}>
+        <Icon name={icon} size={26} color={on ? t.brand : t.icon} accent={on ? t.card : t.iconAccent} />
+      </Animated.View>
+      <Text style={[styles.title, { color: on ? t.accent : t.text }]} numberOfLines={1}>{title}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  btn: { width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  btn: { flex: 1, height: 64, borderRadius: radius.tile, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  title: { fontSize: font.small, fontWeight: '700', letterSpacing: tight.body },
 });

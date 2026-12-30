@@ -1,5 +1,6 @@
 import type { Place } from '../api/places';
-import { programIcon } from './programIcons';
+import { FOOD_KINDS, foodSvg } from '../art/food';
+import { foodKind } from './foodKind';
 
 /*
  * 카카오 지도는 WebView 안에서 JavaScript SDK 로 그린다(RN 네이티브 라이브러리가 없음).
@@ -15,15 +16,10 @@ export const CLUSTER_MIN_LEVEL = 6;
 export const FIT_MIN_LEVEL = 3;
 
 /**
- * 핀 하나(시안 C). label = 첫 프로그램 첫 글자(아이콘이 없을 때), extra = 그 밖의 프로그램 수(+N),
- * win = 1등으로 나온 적 있음(빨간 점), name = 고르면 위에 뜨는 이름표. 핀 색은 프로그램과 상관없이 귤색 한 색.
+ * 핀 하나. food = 음식 그림 번호(FOOD_KINDS 순서 — 그림은 지도 페이지에 한 번만 넣고 번호로 가리킨다),
+ * extra = 첫 방송 말고 다른 프로그램 수(+N), win = 1등으로 나온 적 있음(빨간 점), name = 고르면 위에 뜨는 이름표.
  */
-export type MapMarker = {
-  id: number; lat: number; lng: number; name: string;
-  label: string; extra: number; win: boolean;
-  /** 첫 프로그램의 아이콘(SVG path 목록, lib/programIcons). 없으면 label(첫 글자) */
-  icon: string[] | null;
-};
+export type MapMarker = { id: number; lat: number; lng: number; name: string; food: number; extra: number; win: boolean };
 
 export type MapMessage =
   | { type: 'ready' }
@@ -37,10 +33,9 @@ export const placesToMarkers = (places: Place[]): MapMarker[] =>
     lat: p.lat,
     lng: p.lng,
     name: p.name,
-    label: [...(p.programs[0]?.shortName ?? '')][0] ?? '',
+    food: FOOD_KINDS.indexOf(foodKind(p)),
     extra: Math.max(p.programs.length - 1, 0),
     win: p.appearances.some((a) => a.rank === 1),
-    icon: p.programs[0] ? (programIcon(p.programs[0].id)?.small ?? null) : null,
   }));
 
 /** 지도 안의 전역 함수 호출. 값은 JSON 으로 넣고 '<' '>' 를 이스케이프해 문자열이 스크립트를 깨지 못하게 한다. */
@@ -61,32 +56,36 @@ export function parseMapMessage(data: string): MapMessage | null {
   }
 }
 
-/** WebView 에 넣을 지도 페이지. 핀은 귤색 원 + 프로그램 아이콘(1등 빨간 점), 묶음은 숫자 알약, 내 위치는 파란 점. */
+/** 음식 그림 CSS — 핀이 몇천 개라도 그림은 종류마다 한 번만(배경 그림이라 브라우저가 그려 둔 것을 다시 쓴다) */
+const foodCss = () => FOOD_KINDS.map((k, i) => `.f${i}{background-image:url("data:image/svg+xml,${encodeURIComponent(foodSvg(k)).replace(/'/g, '%27')}")}`).join('\n');
+
+/** WebView 에 넣을 지도 페이지. 핀은 귤색 테두리 흰 원 + 음식 그림(1등 빨간 점), 묶음은 숫자 알약, 내 위치는 파란 점. */
 export function buildMapHtml(jsKey: string): string {
   return `<!DOCTYPE html><html><head>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>
   html,body,#map{margin:0;padding:0;width:100%;height:100%}
   body{font-family:-apple-system,'Noto Sans KR',sans-serif}
-  /* 핀: 귤색 원 + 흰 프로그램 아이콘(없으면 첫 글자), 1등은 빨간 점, +N. 고르면 조금 커지고 위에 갈색 이름표 (theme.ts 와 같은 색) */
-  .pin{position:relative;display:flex;flex-direction:column;align-items:center;padding:10px 14px 2px}
-  .mk{position:relative;transition:transform .15s}
-  .dot{width:32px;height:32px;border-radius:16px;background:#FF7A1F;border:2.5px solid #fff;box-sizing:border-box;
-       box-shadow:0 2px 6px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center}
-  .dot b{font:900 13px sans-serif;color:#fff}
-  .air{position:absolute;top:-3px;right:-3px;width:12px;height:12px;border-radius:6px;background:#D7262E;border:2px solid #fff}
-  .plus{position:absolute;bottom:-5px;right:-13px;min-width:16px;height:16px;border-radius:8px;background:#fff;color:#3B2A21;
-        font:800 10px/16px sans-serif;text-align:center;border:1.5px solid #3B2A21;padding:0 2px;box-sizing:content-box}
-  .pin.on .mk{transform:scale(1.25)}
-  .name{display:none;position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:2px;
-        background:#3B2A21;color:#fff;font:800 12px sans-serif;border-radius:6px;padding:4px 9px;white-space:nowrap;
-        box-shadow:0 2px 6px rgba(0,0,0,.25)}
+  /* 핀: 귤색 테두리 흰 원 + 음식 그림 + 꼬리(끝이 가게 위치), 1등은 빨간 점, +N. 고르면 통통 커지고 위에 갈색 이름표 (theme.ts 와 같은 색) */
+  .pin{position:relative;display:flex;flex-direction:column;align-items:center;padding:8px 14px 0}
+  .mk{position:relative;width:40px;height:46px;transform-origin:50% 100%}
+  .mk::before{content:'';position:absolute;left:50%;bottom:0;margin-left:-7px;border:7px solid transparent;border-top:9px solid #FF7A1F;border-bottom:0}
+  .dot{position:absolute;left:0;top:0;width:40px;height:40px;border-radius:20px;background:#fff;border:3px solid #FF7A1F;box-sizing:border-box;box-shadow:0 3px 6px rgba(59,33,20,.28)}
+  .fd{position:absolute;left:5px;top:4px;width:30px;height:30px;background-size:contain;background-repeat:no-repeat}
+  .air{position:absolute;top:-3px;right:-3px;width:12px;height:12px;border-radius:7px;background:#D7262E;border:2px solid #fff}
+  .plus{position:absolute;bottom:3px;right:-11px;min-width:16px;height:16px;border-radius:9px;background:#3B2114;color:#FFF6E6;
+        font:800 10px/16px sans-serif;text-align:center;border:1.5px solid #fff;padding:0 2px;box-sizing:content-box}
+  .pin.on .mk{transform:scale(1.35);animation:pop .5s ease-out}
+  @keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.55)}60%{transform:scale(1.25)}80%{transform:scale(1.41)}100%{transform:scale(1.35)}}
+  .name{display:none;position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:12px;
+        background:#3B2114;color:#FFF6E6;font:800 12px sans-serif;border-radius:10px;padding:5px 10px;white-space:nowrap;
+        box-shadow:0 3px 0 rgba(59,33,20,.25)}
   .pin.on .name{display:block}
   /* 묶음: 크림색 알약에 갈색 테두리 + 가게 수, 200곳 이상은 갈색 알약 */
-  .pill{display:flex;align-items:center;background:#FFF7EC;border-radius:999px;border:2px solid #3B2A21;color:#3B2A21;
+  .pill{display:flex;align-items:center;background:#FFF6E6;border-radius:999px;border:2px solid #3B2114;color:#3B2114;
         box-shadow:0 2px 8px rgba(0,0,0,.2);font:900 13px sans-serif;padding:4px 11px;white-space:nowrap;cursor:pointer}
   .pill.m{font-size:15px;padding:6px 12px}.pill.l{font-size:17px;padding:7px 13px}
-  .pill.xl{font-size:18px;padding:8px 14px;background:#3B2A21;color:#fff}
+  .pill.xl{font-size:18px;padding:8px 14px;background:#3B2114;color:#fff}
   /* 내 위치: 가게 핀(귤색 원)과 헷갈리지 않게 파란 점 + 레이더처럼 퍼지는 물결 두 겹 */
   .me{position:relative;width:64px;height:64px;display:flex;align-items:center;justify-content:center;pointer-events:none}
   .me i{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;
@@ -96,6 +95,8 @@ export function buildMapHtml(jsKey: string): string {
   .me b{position:relative;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);
         display:flex;align-items:center;justify-content:center}
   .me b::after{content:'';width:12px;height:12px;border-radius:50%;background:#2F55D4}
+  @media (prefers-reduced-motion:reduce){.pin.on .mk{animation:none}.me i{animation:none;transform:scale(.8);opacity:.6}}
+  ${foodCss()}
   @keyframes mepulse{0%{transform:scale(.25);opacity:.9}100%{transform:scale(1);opacity:0}}
 </style>
 <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(jsKey)}&libraries=clusterer&autoload=false"></script>
@@ -107,16 +108,6 @@ export function buildMapHtml(jsKey: string): string {
   kakao.maps.load(function(){
     var map=new kakao.maps.Map(document.getElementById('map'),{center:new kakao.maps.LatLng(37.5663,126.9779),level:6});
     var pins={},overlays=[],me=null,selected=null;
-    // 프로그램 아이콘(흰 선) — 값은 앱 안의 고정 목록이지만 innerHTML 대신 DOM 으로 만든다
-    var NS='http://www.w3.org/2000/svg';
-    var iconSvg=function(paths,size,sw){
-      var svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-      svg.setAttribute('width',size);svg.setAttribute('height',size);svg.setAttribute('viewBox','0 0 24 24');
-      svg.setAttribute('fill','none');svg.setAttribute('stroke','#fff');svg.setAttribute('stroke-width',sw);
-      svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('class','ic');
-      paths.forEach(function(d){var path=document.createElementNS(NS,'path');path.setAttribute('d',d);svg.appendChild(path);});
-      return svg;
-    };
     // 축소하면 가까운 핀을 묶어 알약으로(가게 수). 누르면 그 구역으로 확대.
     var clusterer=new kakao.maps.MarkerClusterer({map:map,averageCenter:true,minLevel:${CLUSTER_MIN_LEVEL},gridSize:70,minClusterSize:2,disableClickZoom:true});
     var countText=function(n){return n>=1000?(Math.round(n/100)/10)+'천':String(n);};
@@ -134,26 +125,28 @@ export function buildMapHtml(jsKey: string): string {
     window.setPlaces=function(list){
       clusterer.clear();overlays=[];pins={};
       list.forEach(function(p){
-        var el=document.createElement('div');el.className='pin'+(p.win?' won':'');
+        var el=document.createElement('div');el.className='pin';
         var name=document.createElement('span');name.className='name';name.textContent=p.name;el.appendChild(name);
         var mk=document.createElement('div');mk.className='mk';el.appendChild(mk);
         var dot=document.createElement('div');dot.className='dot';
-        if(p.icon&&p.icon.length){dot.appendChild(iconSvg(p.icon,17,2.4));}
-        else{var b=document.createElement('b');b.textContent=p.label;dot.appendChild(b);}
-        mk.appendChild(dot);
+        var fd=document.createElement('i');fd.className='fd f'+p.food;
+        mk.appendChild(dot);mk.appendChild(fd);
         if(p.extra>0){var plus=document.createElement('span');plus.className='plus';plus.textContent='+'+p.extra;mk.appendChild(plus);}
         if(p.win){var w=document.createElement('span');w.className='air';mk.appendChild(w);}
         el.addEventListener('click',function(e){e.stopPropagation();post({type:'select',id:p.id});});
-        // 원의 가운데가 가게 위치에 오도록(위쪽 이름표 자리 10px·아래 2px 를 뺀 원 중심)
-        var o=new kakao.maps.CustomOverlay({position:new kakao.maps.LatLng(p.lat,p.lng),content:el,yAnchor:0.6,clickable:true,zIndex:1});
-        overlays.push(o);pins[p.id]={el:el,o:o,won:p.win};
+        // 꼬리 끝이 가게 위치에 오도록
+        var o=new kakao.maps.CustomOverlay({position:new kakao.maps.LatLng(p.lat,p.lng),content:el,yAnchor:1,clickable:true,zIndex:1});
+        overlays.push(o);pins[p.id]={el:el,o:o};
       });
       clusterer.addMarkers(overlays);
       window.setSelected(selected);
     };
+    // 바뀐 핀 둘만 고친다(핀이 몇천 개라 전부 훑지 않게)
     window.setSelected=function(id){
-      selected=id;Object.keys(pins).forEach(function(k){var p=pins[k],on=String(id)===k;
-        p.el.className='pin'+(p.won?' won':'')+(on?' on':'');p.o.setZIndex(on?10:1);});
+      var off=pins[selected],on=pins[id];
+      if(off&&off!==on){off.el.className='pin';off.o.setZIndex(1);}
+      if(on){on.el.className='pin on';on.o.setZIndex(10);}
+      selected=id;
     };
     window.setMe=function(lat,lng){
       if(me){me.setMap(null);}

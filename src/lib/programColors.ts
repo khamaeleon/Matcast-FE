@@ -1,4 +1,5 @@
 import type { Place } from '../api/places';
+import { readableOn } from './color';
 
 /**
  * 프로그램 이름 배지 색 — 17개가 서로 헷갈리지 않게 앱에서 정한다(2026-12-11).
@@ -30,3 +31,6 @@ export const programColor = (id: string, fallback: string) => PROGRAM_COLORS[id]
 /** 가게 목록의 프로그램 배지 색을 앱 색으로 */
 export const withProgramColors = (places: Place[]): Place[] =>
   places.map((p) => ({ ...p, programs: p.programs.map((b) => ({ ...b, color: programColor(b.id, b.color) })) }));
+
+/** 프로그램 표지 바탕 — 그 위 작은 흰 글자도 읽히게(대비 4.5) 필요하면 조금 진하게 */
+export const coverColor = (color: string) => readableOn(color, '#FFFFFF', 4.5);

@@ -36,6 +36,8 @@ const config: ExpoConfig = {
   plugins: [
     'expo-router',
     'expo-status-bar',
+    // 제목·가게 이름 글꼴(Jua, SIL OFL). 앱에 심어 첫 화면부터 바로 보인다. 웹은 app/_layout.tsx 에서 불러온다
+    ['expo-font', { android: { fonts: [{ fontFamily: 'Jua', fontDefinitions: [{ path: './assets/fonts/Jua-Regular.ttf', weight: 400 }] }] }, ios: { fonts: ['./assets/fonts/Jua-Regular.ttf'] } }],
     ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 200, backgroundColor: '#FF7A1F' }],
     ['expo-location', { locationWhenInUsePermission: '근처 맛집을 보여주려고 위치를 사용해요' }],
     // MHz 와 같은 이유(worklets prefab 이 arm64 만 제공)로 arm64 만 빌드

@@ -13,7 +13,7 @@ beforeEach(async () => {
 
 it('기본은 화이트 테마(크림 바탕)', () => {
   expect(useThemeStore.getState().mode).toBe('white');
-  expect(themeFor('white').bg).toBe('#FFF7EC');
+  expect(themeFor('white').bg).toBe('#FFF6E6');
 });
 
 it('다크 테마는 어두운 바탕·밝은 글자', () => {

@@ -2,8 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
 
 import { Chip } from '../../src/components/Chip';
+import { EmptyBowl } from '../../src/components/EmptyBowl';
 import { EmptyResults } from '../../src/components/EmptyResults';
-import { PlaceRow } from '../../src/components/PlaceRow';
+import { PlaceCard } from '../../src/components/PlaceRow';
 import { showOnMap } from '../../src/lib/nav';
 import { ScreenSkeleton } from '../../src/components/Skeleton';
 import { ScreenTitle } from '../../src/components/ScreenTitle';
@@ -13,7 +14,7 @@ import { distanceMeters, formatDistance } from '../../src/lib/geo';
 import { hasMore, pageOf } from '../../src/lib/paging';
 import { useLocationStore } from '../../src/store/location';
 import { usePlacesStore } from '../../src/store/places';
-import { font, useTheme } from '../../src/theme';
+import { font, GUTTER, useTheme } from '../../src/theme';
 import { TAB_BAR_HEIGHT } from '../../src/components/FloatingTabBar';
 
 /** 목록 탭: 검색, 가까운 순 / 최신 회차 순. 20개씩 보여 주고 끝까지 내리면 다음 20개를 붙인다. */
@@ -35,6 +36,14 @@ export default function ListScreen() {
   }, [places, query, sort]);
   const shown = useMemo(() => pageOf(rows, page), [rows, page]);
   const more = hasMore(rows, page);
+  // 목록이 처음 보일 때 화면에 있는 카드만 차례로 떠오른다(스크롤·정렬·탭 복귀 때는 바로)
+  const entered = useRef(false);
+  const hasRows = rows.length > 0;
+  useEffect(() => {
+    if (!hasRows) return;
+    const id = setTimeout(() => { entered.current = true; }, 100);
+    return () => clearTimeout(id);
+  }, [hasRows]);
 
   if ((status === 'idle' || status === 'loading') && !places.length) return <ScreenSkeleton variant="list" />;
 
@@ -67,10 +76,13 @@ export default function ListScreen() {
         contentContainerStyle={styles.list}
         refreshing={status === 'loading'}
         onRefresh={load}
-        renderItem={({ item }) => <PlaceRow place={item} distance={me ? formatDistance(distanceMeters(me, item)) : null} onPress={() => showOnMap(item.id)} card />}
+        renderItem={({ item, index }) => (
+          <PlaceCard place={item} distance={me ? formatDistance(distanceMeters(me, item)) : null} onPress={() => showOnMap(item.id)}
+            big={index === 0} rise={!entered.current && index < 5 ? index : undefined} />
+        )}
         ListEmptyComponent={
           status === 'error' ? (
-            <Text style={[styles.empty, { color: t.sub }]}>맛집 정보를 불러오지 못했어요. 당겨서 다시 시도해 주세요.</Text>
+            <EmptyBowl title="맛집 정보를 불러오지 못했어요" sub="인터넷 연결을 확인하고 다시 시도해 주세요" action={{ label: '다시 시도', onPress: load }} />
           ) : (
             <EmptyResults
               title={query.trim() ? `‘${query.trim()}’ 맞는 가게가 없어요` : '가게가 없어요'}
@@ -86,10 +98,9 @@ export default function ListScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  head: { paddingHorizontal: 18, gap: 14, paddingBottom: 12, paddingTop: 8 },
+  head: { paddingHorizontal: GUTTER, gap: 14, paddingBottom: 12, paddingTop: 8 },
   chips: { flexDirection: 'row', gap: 8 },
   meta: { fontSize: font.small },
-  list: { paddingHorizontal: 18, paddingBottom: 24 + TAB_BAR_HEIGHT },
+  list: { paddingHorizontal: GUTTER, paddingTop: 4, paddingBottom: 24 + TAB_BAR_HEIGHT },
   footer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, paddingVertical: 18, textAlign: 'center' },
-  empty: { fontSize: font.small, paddingVertical: 40, textAlign: 'center' },
 });

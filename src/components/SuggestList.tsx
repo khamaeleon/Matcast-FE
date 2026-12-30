@@ -1,17 +1,17 @@
 // 동작 기준: Lucian UX/UI Prompt #429 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#429
-import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useRef, type ComponentProps } from 'react';
+import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { matchRange, type Suggestion } from '../lib/suggest';
-import { floatBar, floating, font, radius, tight, useTheme } from '../theme';
+import { floating, font, GUTTER, radius, tight, useTheme } from '../theme';
+import { Icon, type IconName } from './Icon';
 
 type Props = { query: string; items: Suggestion[]; onPick: (s: Suggestion) => void };
 
-const ICON: Record<Suggestion['kind'], ComponentProps<typeof Ionicons>['name']> = {
-  place: 'storefront-outline',
-  region: 'location-outline',
-  menu: 'restaurant-outline',
+const ICON: Record<Suggestion['kind'], IconName> = {
+  place: 'store',
+  region: 'pin',
+  menu: 'food',
 };
 const KIND: Record<Suggestion['kind'], string> = { place: '가게', region: '지역', menu: '메뉴' };
 
@@ -35,7 +35,7 @@ function Row({ s, i, query, onPick }: { s: Suggestion; i: number; query: string;
         style={({ pressed }) => [styles.row, pressed && { backgroundColor: t.brandSoft }]}
       >
         <View style={[styles.ic, { backgroundColor: s.kind === 'place' ? t.brandSoft : t.soft }]}>
-          <Ionicons name={ICON[s.kind]} size={17} color={s.kind === 'place' ? t.accent : t.sub} />
+          <Icon name={ICON[s.kind]} size={19} />
         </View>
         <Text style={[styles.label, { color: t.text }]} numberOfLines={1}>
           {r ? (
@@ -47,7 +47,8 @@ function Row({ s, i, query, onPick }: { s: Suggestion; i: number; query: string;
           ) : s.label}
         </Text>
         <Text style={[styles.meta, { color: t.sub }]} numberOfLines={1}>{s.meta}</Text>
-        {s.kind === 'place' ? <Ionicons name="navigate-outline" size={15} color={t.sub} /> : <Ionicons name="arrow-up-outline" size={15} color={t.sub} style={styles.fill} />}
+        {/* 지역·메뉴는 '검색창에 채우기' — 왼쪽 위를 가리키는 화살표 */}
+        <Icon name={s.kind === 'place' ? 'next' : 'fill'} size={14} color={t.sub} />
       </Pressable>
     </Animated.View>
   );
@@ -68,12 +69,10 @@ export function SuggestList({ query, items, onPick }: Props) {
 }
 
 const styles = StyleSheet.create({
-  box: { marginHorizontal: floatBar.marginX, borderRadius: radius.card, paddingVertical: 6, overflow: 'hidden' },
+  box: { marginHorizontal: GUTTER, borderRadius: radius.card, paddingVertical: 6, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 12 },
   ic: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   label: { flex: 1, fontSize: font.body, fontWeight: '700', letterSpacing: tight.body },
   hit: { fontWeight: '900' },
   meta: { maxWidth: '38%', fontSize: font.small },
-  // 지역·메뉴는 '검색창에 채우기' — 왼쪽 위를 가리키는 화살표
-  fill: { transform: [{ rotate: '-45deg' }] },
 });

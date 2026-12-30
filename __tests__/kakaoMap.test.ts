@@ -1,6 +1,6 @@
 import { buildMapHtml, CLUSTER_MIN_LEVEL, FIT_MIN_LEVEL, parseMapMessage, placesToMarkers, script } from '../src/lib/kakaoMap';
 import type { Place } from '../src/api/places';
-import { PROGRAM_ICONS } from '../src/lib/programIcons';
+import { FOOD_KINDS } from '../src/art/food';
 
 const place: Place = {
   id: 7, name: '목포회관</script>', address: null, lat: 37.56, lng: 127.01, phone: null, kakaoPlaceId: 'k',
@@ -21,7 +21,7 @@ describe('buildMapHtml', () => {
     expect(html).toContain(`minLevel:${CLUSTER_MIN_LEVEL}`);
   });
 
-  it('시안 C: 잉크색 원 핀(아이콘·+N·1등 빨간 점·고르면 이름표), 묶음은 가게 수 알약', () => {
+  it('흰 원 핀(음식 그림·+N·1등 빨간 점·고르면 이름표), 묶음은 가게 수 알약', () => {
     const html = buildMapHtml('k');
     expect(html).toContain('.dot{');
     expect(html).toContain('.air{');
@@ -48,17 +48,18 @@ describe('buildMapHtml', () => {
     expect(html).toContain(`map.setLevel(${CLUSTER_MIN_LEVEL - 1})`);
   });
 
-  it('핀 안에는 프로그램 아이콘(없으면 첫 글자)을 SVG 로 — innerHTML 이 아니라 DOM 으로 만든다', () => {
+  it('음식 그림은 종류마다 한 번만 넣고 핀은 번호로 가리킨다', () => {
     const html = buildMapHtml('k');
-    expect(html).toContain("createElementNS('http://www.w3.org/2000/svg'");
+    expect(html.match(/data:image\/svg\+xml/g)).toHaveLength(FOOD_KINDS.length);
+    expect(html).toContain("fd.className='fd f'+p.food");
+    expect(html).toContain('prefers-reduced-motion');
   });
 });
 
 describe('placesToMarkers', () => {
-  it('지도에 필요한 값만: 아이콘·첫 글자는 첫 프로그램, 나머지 프로그램 수, 1등 여부 (핀 색은 프로그램과 상관없이 한 색)', () => {
+  it('지도에 필요한 값만: 음식 그림 번호, 나머지 프로그램 수, 1등 여부', () => {
     expect(placesToMarkers([place])).toEqual([{
-      id: 7, lat: 37.56, lng: 127.01, name: '목포회관</script>', label: '또', extra: 1, win: false,
-      icon: PROGRAM_ICONS.ttoganjip.small,
+      id: 7, lat: 37.56, lng: 127.01, name: '목포회관</script>', food: FOOD_KINDS.indexOf('table'), extra: 1, win: false,
     }]);
   });
 

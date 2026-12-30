@@ -1,14 +1,16 @@
 import { Linking } from 'react-native';
 
-import type { Place } from '../api/places';
+import type { Appearance, Place } from '../api/places';
 
 export const videoUrl = (videoId: string) => `https://www.youtube.com/watch?v=${videoId}`;
 
-/** 회차 번호 짧게. 0회는 회차를 모르는 가게들을 모아 둔 묶음이다 */
-export const episodeNo = (e: { episodeNo: number }) => (e.episodeNo > 0 ? `EP.${e.episodeNo}` : '미확인');
-/** 회차 + 지역 ('EP.112 신당'), 0회는 '회차 미확인' */
-export const episodeLabel = (e: { episodeNo: number; region: string }) =>
-  e.episodeNo > 0 ? `EP.${e.episodeNo} ${e.region}` : '회차 미확인';
+/** 나온 방송 한 줄 '또간집 105화 1등' — 회차를 모르면(0회) 프로그램 이름만 */
+export const appearanceTitle = (a: Pick<Appearance, 'programName' | 'episodeNo' | 'rank'>) =>
+  [a.programName, a.episodeNo > 0 ? `${a.episodeNo}화` : null, a.rank === 1 ? '1등' : null].filter(Boolean).join(' ');
+
+/** '영월, 단종 수라상' — 지역과 메뉴. 회차를 모르는 묶음은 지역 자리에 '회차 미확인' 이 들어 있어 뺀다 */
+export const appearanceLine = (a: Pick<Appearance, 'region' | 'menu'>) =>
+  [a.region === '회차 미확인' ? null : a.region, a.menu].filter(Boolean).join(', ');
 
 /** 기기 기본 지도 앱(geo: 링크) */
 export const fallbackDirectionsUrl = (p: Place) => `geo:${p.lat},${p.lng}?q=${encodeURIComponent(p.name)}`;
@@ -38,7 +40,3 @@ export function kakaoPlaceUrl(p: Place): string | null {
   if (p.kakaoUrl) return p.kakaoUrl;
   return p.kakaoPlaceId ? `https://place.map.kakao.com/${p.kakaoPlaceId}` : null;
 }
-
-/** 1등(rank=1)으로 나온 프로그램 id — 1등은 프로그램(또간집)마다의 개념이라 그 프로그램 뱃지에 붙인다 */
-export const winnerPrograms = (place: Place): string[] =>
-  [...new Set(place.appearances.filter((a) => a.rank === 1).map((a) => a.programId))];

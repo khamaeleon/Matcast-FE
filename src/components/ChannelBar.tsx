@@ -1,10 +1,10 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { ProgramInfo } from '../lib/programs';
 import type { Suggestion } from '../lib/suggest';
-import { floatBar, floatBarShadow, font, radius, tight, useTheme } from '../theme';
+import { cardShadow, floating, font, GUTTER, radius, tight, useTheme } from '../theme';
+import { Icon } from './Icon';
 import { SuggestList } from './SuggestList';
 
 type Props = {
@@ -22,14 +22,8 @@ type Props = {
   onPick?: (s: Suggestion) => void;
 };
 
-/** 카테고리 알약 그림자 — 막대보다 작고 가볍게 */
-const chipShadow = (shadowColor: string) => ({
-  elevation: 4, shadowColor, shadowOpacity: 0.14, shadowRadius: 6, shadowOffset: { width: 0, height: 2 },
-});
-
 /**
- * 지도 탭 맨 위: 갈색 검색 막대(ON AIR 점 + 검색, 하단 탭 바처럼 띄운 둥근 막대) 아래에
- * 카테고리(프로그램)를 하나씩 떠 있는 알약으로 옆으로 넘겨 고른다. 고른 알약은 메인색(귤색)으로 채운다.
+ * 지도 탭 맨 위: 흰 검색 막대 아래에 카테고리(프로그램)를 하나씩 떠 있는 알약으로 옆으로 넘겨 고른다. 고른 알약은 귤색.
  * 검색창에 치는 동안에는 알약 자리에 검색 후보가 펼쳐진다.
  */
 export function ChannelBar({ query, onQuery, programs, info, total, selected, onSelect, loading, suggestions = [], onPick }: Props) {
@@ -45,7 +39,7 @@ export function ChannelBar({ query, onQuery, programs, info, total, selected, on
     <Pressable key={key} onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: on }}
       accessibilityLabel={`${label} ${count}곳`}
       android_ripple={{ color: `${t.brand}40`, borderless: false }}
-      style={[styles.chip, chipShadow(t.shadow), { backgroundColor: on ? t.brand : t.card }]}>
+      style={[styles.chip, cardShadow(t, 3), { backgroundColor: on ? t.brand : t.card }]}>
       <Text style={[styles.chipText, { color: on ? t.onBrand : t.text }]} numberOfLines={1}>{label}</Text>
       <Text style={[styles.count, { color: on ? t.onBrand : t.sub }]}>{count.toLocaleString()}</Text>
     </Pressable>
@@ -53,30 +47,24 @@ export function ChannelBar({ query, onQuery, programs, info, total, selected, on
   const suggesting = focused && query.trim().length > 0;
   return (
     <>
-    <View style={[styles.bar, floatBarShadow(t), { backgroundColor: t.bar }]}>
-      <View style={styles.onAir} accessibilityElementsHidden importantForAccessibility="no">
-        <View style={[styles.dot, { backgroundColor: t.onAir }]} />
-        <Text style={[styles.onAirText, { color: t.onBar }]}>ON AIR</Text>
-      </View>
-      <View style={[styles.field, { backgroundColor: t.barField }]}>
-        <Ionicons name="search" size={17} color={t.barSub} />
+    <View style={[styles.bar, floating(t), { backgroundColor: t.card }]}>
+        <Icon name="search" size={22} />
         <TextInput
           value={query}
           onChangeText={onQuery}
           placeholder="어디서 먹을까요?"
-          placeholderTextColor={t.barSub}
+          placeholderTextColor={t.sub}
           accessibilityLabel="가게·지역·메뉴 검색"
           returnKeyType="search"
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          style={[styles.input, { color: t.onBar }]}
+          style={[styles.input, { color: t.text }]}
         />
         {query ? (
           <Pressable onPress={() => onQuery('')} hitSlop={10} accessibilityLabel="검색어 지우기">
-            <Ionicons name="close-circle" size={18} color={t.barSub} />
+            <Icon name="close" size={20} color={t.sub} />
           </Pressable>
         ) : null}
-      </View>
     </View>
     {suggesting ? (
       <SuggestList query={query} items={suggestions} onPick={pick} />
@@ -98,17 +86,10 @@ export function ChannelBar({ query, onQuery, programs, info, total, selected, on
 }
 
 const styles = StyleSheet.create({
-  bar: {
-    marginHorizontal: floatBar.marginX, marginTop: floatBar.edge - 4, borderRadius: floatBar.radius,
-    flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 10,
-  },
-  onAir: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  onAirText: { fontSize: font.tiny, fontWeight: '900', letterSpacing: 0.6 },
-  field: { flex: 1, height: 40, borderRadius: radius.button, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12 },
-  input: { flex: 1, fontSize: font.body, fontWeight: '700', letterSpacing: tight.body, paddingVertical: 0 },
-  chipsScroll: { marginTop: -6 },
-  chips: { paddingHorizontal: floatBar.marginX, paddingVertical: 8, gap: 8 },
+  bar: { marginHorizontal: GUTTER, marginTop: 8, height: 52, borderRadius: radius.tile, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16 },
+  input: { flex: 1, fontSize: 16, fontWeight: '700', letterSpacing: tight.body, paddingVertical: 0 },
+  chipsScroll: { marginTop: -4 },
+  chips: { paddingHorizontal: GUTTER, paddingVertical: 8, gap: 8 },
   chipsPlaceholder: { height: 36 },
   chip: { height: 36, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 13, overflow: 'hidden' },
   chipText: { fontSize: font.small + 1, fontWeight: '800', letterSpacing: tight.body },

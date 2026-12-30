@@ -1,9 +1,10 @@
 // 동작 기준: Lucian UX/UI Prompt #336 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#336
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Animated, PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, type ComponentRef, type ReactNode } from 'react';
+import { Animated, PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { useReduceMotion } from '../lib/motion';
 import { nextStop, projectSnap, rubberBand, SPRING } from '../lib/sheet';
-import { radius, useTheme } from '../theme';
+import { GUTTER, useTheme } from '../theme';
 
 type Props = {
   /** 멈추는 '보이는 높이'들, 작은 것부터. 0 이면 숨김 (예: [0, 절반, 전체]) */
@@ -37,13 +38,8 @@ export function DragSheet({ stops, index, onIndexChange, header, children, value
   const current = useRef(stops[index] ?? 0);
   const start = useRef(0);
   const dragEnd = useRef(0);
-  const [reduce, setReduce] = useState(false);
-
-  useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled().then(setReduce).catch(() => {});
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduce);
-    return () => sub.remove();
-  }, []);
+  const reduce = useReduceMotion();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const animateTo = useCallback((to: number) => {
     current.current = to;
@@ -58,6 +54,11 @@ export function DragSheet({ stops, index, onIndexChange, header, children, value
   useEffect(() => {
     animateTo(target);
   }, [target, animateTo]);
+  // 맨 위 높이에서 내려오면 내용도 처음으로 — 절반에서는 스크롤이 안 되므로 대표 이미지와 버튼이 보여야 한다
+  const top = index === stops.length - 1;
+  useEffect(() => {
+    if (!top) scroll.current?.scrollTo({ y: 0, animated: !reduce });
+  }, [top, reduce]);
 
   const pan = useMemo(
     () =>
@@ -96,10 +97,10 @@ export function DragSheet({ stops, index, onIndexChange, header, children, value
 
   return (
     <Animated.View
-      style={[styles.sheet, { height: max + OVERDRAW, bottom: -OVERDRAW, backgroundColor: t.card, shadowColor: t.shadow, transform: [{ translateY }] }]}
+      style={[styles.sheet, { height: max + OVERDRAW, bottom: -OVERDRAW, backgroundColor: t.bg, boxShadow: `0px -4px 18px ${t.hard}`, transform: [{ translateY }] }]}
       accessibilityLabel="가게 정보"
     >
-      <View {...pan.panHandlers}>
+      <View {...pan.panHandlers} style={styles.head}>
         <Pressable
           onPress={onHandle}
           hitSlop={{ top: 6, bottom: 6, left: 30, right: 30 }}
@@ -110,12 +111,13 @@ export function DragSheet({ stops, index, onIndexChange, header, children, value
           onAccessibilityAction={(e) =>
             onIndexChange(Math.max(0, Math.min(stops.length - 1, index + (e.nativeEvent.actionName === 'increment' ? 1 : -1))))}
         >
-          <View style={[styles.handle, { backgroundColor: t.line }]} />
+          <View style={[styles.handle, { backgroundColor: t.iconMutedAccent }]} />
         </Pressable>
         {header}
       </View>
       <ScrollView
-        scrollEnabled={index === stops.length - 1}
+        ref={scroll}
+        scrollEnabled={top}
         contentContainerStyle={[styles.body, { paddingBottom: 32 + OVERDRAW }]}
         showsVerticalScrollIndicator={false}
       >
@@ -127,10 +129,11 @@ export function DragSheet({ stops, index, onIndexChange, header, children, value
 
 const styles = StyleSheet.create({
   sheet: {
-    position: 'absolute', left: 0, right: 0, borderTopLeftRadius: radius.card + 10, borderTopRightRadius: radius.card + 10,
-    paddingHorizontal: 18, elevation: 16, shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: -4 },
+    position: 'absolute', left: 0, right: 0, borderTopLeftRadius: 32, borderTopRightRadius: 32,
   },
   grab: { alignSelf: 'center', paddingVertical: 10, paddingHorizontal: 20 },
   handle: { width: 40, height: 5, borderRadius: 3 },
-  body: { paddingTop: 14 },
+  head: { paddingHorizontal: GUTTER },
+  // 옆 여백은 내용 안쪽에 — 가로로 넘기는 사진이 시트 끝까지 보이게
+  body: { paddingTop: 12, paddingHorizontal: GUTTER },
 });

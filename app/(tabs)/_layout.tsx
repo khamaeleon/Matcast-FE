@@ -1,20 +1,19 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
-import type { ComponentProps } from 'react';
-import type { ColorValue } from 'react-native';
 
 import { FloatingTabBarHost } from '../../src/components/FloatingTabBar';
+import { Icon, type IconName } from '../../src/components/Icon';
 import { useIntroStore } from '../../src/store/intro';
 import { useTheme } from '../../src/theme';
 
-type IconName = ComponentProps<typeof Ionicons>['name'];
 const icon = (name: IconName) =>
-  function TabIcon({ color, size }: { color: ColorValue; size: number }) {
-    return <Ionicons name={name} color={color as string} size={size} />;
+  function TabIcon({ focused, size }: { focused: boolean; size: number }) {
+    const t = useTheme();
+    // 고른 탭만 두 색, 나머지는 옅은 두 색
+    return <Icon name={name} size={size} color={focused ? t.icon : t.iconMuted} accent={focused ? t.iconAccent : t.iconMutedAccent} />;
   };
 
-/** 하단 탭: 지도 · 목록 · 프로그램 · MY. 탭 바는 화면 가장자리에서 띄운 둥근 막대(FloatingTabBar), 화면 위에 떠 있다 */
+/** 하단 탭: 지도 · 목록 · 프로그램 · MY. 탭 바는 화면 아래에 붙은 막대(FloatingTabBar)로, 화면 위에 겹쳐 있다 */
 export default function TabsLayout() {
   const t = useTheme();
   // 처음 켠 사람은 소개 화면부터(본 기록을 읽는 중이면 잠깐 아무것도 그리지 않는다)
@@ -27,15 +26,15 @@ export default function TabsLayout() {
       safeAreaInsets={{ top: 0, bottom: 0, left: 0, right: 0 }}
       screenOptions={{
         headerShown: false,
-        // 화면이 탭 바 밑까지 이어지게(탭 바 둘레로 지도가 보이게) — 각 화면은 아래에 TAB_BAR_HEIGHT 만큼 여백을 둔다
+        // 화면이 탭 바 밑까지 이어지게(둥근 위 모서리로 화면이 보이게) — 각 화면은 아래에 TAB_BAR_HEIGHT 만큼 여백을 둔다
         sceneStyle: { backgroundColor: t.bg },
       }}
       tabBar={(props) => <FloatingTabBarHost {...props} />}
     >
-      <Tabs.Screen name="index" options={{ title: '지도', tabBarIcon: icon('map-outline') }} />
+      <Tabs.Screen name="index" options={{ title: '지도', tabBarIcon: icon('map') }} />
       <Tabs.Screen name="list" options={{ title: '목록', tabBarIcon: icon('list') }} />
-      <Tabs.Screen name="programs" options={{ title: '프로그램', tabBarIcon: icon('tv-outline') }} />
-      <Tabs.Screen name="my" options={{ title: 'MY', tabBarIcon: icon('person-outline') }} />
+      <Tabs.Screen name="programs" options={{ title: '프로그램', tabBarIcon: icon('tv') }} />
+      <Tabs.Screen name="my" options={{ title: 'MY', tabBarIcon: icon('my') }} />
     </Tabs>
   );
 }

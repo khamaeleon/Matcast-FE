@@ -18,6 +18,9 @@ export type Appearance = {
   menu: string | null;
 };
 
+/** 주소는 API 서버 기준 경로. url = 긴 변 1200px, thumbUrl = 400px 정사각형 */
+export type FoodPhoto = { url: string; thumbUrl: string; credit: string | null };
+
 export type Place = {
   id: number;
   name: string;
@@ -30,6 +33,8 @@ export type Place = {
   category?: string | null;
   /** 카카오맵 장소 페이지 (영업시간·메뉴·사진은 여기서) */
   kakaoUrl?: string | null;
+  /** 어드민이 등록한 음식 사진. 없으면 null, 예전 캐시에는 필드가 없다 — 읽을 때는 lib/foodPhoto 를 쓴다 */
+  foodPhoto?: FoodPhoto | null;
   programs: ProgramBadge[];
   appearances: Appearance[];
 };

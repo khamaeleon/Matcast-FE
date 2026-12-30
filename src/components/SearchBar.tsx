@@ -1,7 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
-import { font, radius, tight, useTheme } from '../theme';
+import { cardShadow, radius, tight, useTheme } from '../theme';
+import { Icon } from './Icon';
 
 type Props = { value: string; onChange: (v: string) => void; placeholder?: string; bare?: boolean };
 
@@ -9,8 +9,8 @@ type Props = { value: string; onChange: (v: string) => void; placeholder?: strin
 export function SearchBar({ value, onChange, placeholder = '가게, 지역, 메뉴 검색', bare = false }: Props) {
   const t = useTheme();
   return (
-    <View style={[styles.box, bare ? styles.bare : { borderColor: value ? t.text : t.line, backgroundColor: t.card }]}>
-      <Ionicons name="search" size={21} color={t.text} />
+    <View style={[styles.box, bare ? styles.bare : [cardShadow(t, 4), { backgroundColor: t.card }]]}>
+      <Icon name="search" size={22} />
       <TextInput
         value={value}
         onChangeText={onChange}
@@ -22,7 +22,7 @@ export function SearchBar({ value, onChange, placeholder = '가게, 지역, 메�
       />
       {value ? (
         <Pressable onPress={() => onChange('')} hitSlop={10} accessibilityLabel="검색어 지우기">
-          <Ionicons name="close-circle" size={20} color={t.sub} />
+          <Icon name="close" size={20} color={t.sub} />
         </Pressable>
       ) : null}
     </View>
@@ -30,7 +30,7 @@ export function SearchBar({ value, onChange, placeholder = '가게, 지역, 메�
 }
 
 const styles = StyleSheet.create({
-  box: { height: 56, borderRadius: radius.button, borderWidth: 1.5, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  bare: { borderWidth: 0, borderRadius: 0, paddingHorizontal: 18 },
-  input: { flex: 1, fontSize: 17, fontWeight: '700', letterSpacing: tight.body, paddingVertical: 0 },
+  box: { height: 52, borderRadius: radius.tile, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  bare: { borderRadius: 0, paddingHorizontal: 18 },
+  input: { flex: 1, fontSize: 16, fontWeight: '700', letterSpacing: tight.body, paddingVertical: 0 },
 });

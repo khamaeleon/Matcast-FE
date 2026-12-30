@@ -1,4 +1,4 @@
-import { PROGRAM_COLORS, programColor, withProgramColors } from '../src/lib/programColors';
+import { coverColor, PROGRAM_COLORS, programColor, withProgramColors } from '../src/lib/programColors';
 import { contrast } from '../src/lib/color';
 
 /** CIE Lab 거리(ΔE76) — 사람 눈에 다른 색인지 */
@@ -39,4 +39,8 @@ it('목록의 배지 색을 앱 색으로, 모르는 프로그램은 서버 색 
     programs: [{ id: 'baekban', shortName: '백반', color: '#16A34A' }, { id: 'new_show', shortName: '새', color: '#123456' }],
   }]);
   expect(p.programs.map((b) => b.color)).toEqual(['#15803D', '#123456']);
+});
+
+it('프로그램 표지 색 위에서 작은 흰 글자가 읽힌다(대비 4.5 이상)', () => {
+  for (const c of [...Object.values(PROGRAM_COLORS), '#FFCC00', '#999999']) expect(contrast(coverColor(c), '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
 });

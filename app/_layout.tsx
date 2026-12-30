@@ -1,7 +1,8 @@
+import { loadAsync } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useLocationStore } from '../src/store/location';
@@ -12,6 +13,9 @@ import { useThemeStore } from '../src/store/theme';
 import { isPreview } from '../src/lib/preview';
 import { useThemeMode } from '../src/theme';
 import { useTheme } from '../src/theme';
+
+// 앱은 글꼴이 심겨 있다(app.config.ts). 웹만 여기서 불러오고, 오기 전에는 기기 글꼴로 보인다(첫 화면을 막지 않는다)
+if (Platform.OS === 'web') loadAsync({ Jua: require('../assets/fonts/Jua-Regular.ttf') }).catch(() => {});
 
 /**
  * 상단 상태바·하단 시스템 버튼(내비게이션 바) 영역을 비워 둔다.

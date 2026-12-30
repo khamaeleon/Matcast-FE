@@ -1,10 +1,13 @@
 // 동작 기준: Lucian UX/UI Prompt #092 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#092
-import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef } from 'react';
-import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { SvgXml } from 'react-native-svg';
 
+import { EMPTY_BOWL } from '../art/food';
 import type { PlaceFilter, Relax } from '../lib/filter';
-import { font, radius, tight, useTheme } from '../theme';
+import { useReduceMotion } from '../lib/motion';
+import { display, floating as floatingShadow, font, GUTTER, radius, tight, useTheme } from '../theme';
+import { Icon } from './Icon';
 
 type Props = {
   title: string;
@@ -16,36 +19,35 @@ type Props = {
 };
 
 /**
- * 검색·채널 결과가 없을 때: 돋보기가 이리저리 훑고, '이 조건을 빼면 몇 곳'을 미리 센 버튼을 보여 준다.
+ * 검색·채널 결과가 없을 때: 돋보기가 빈 그릇 위를 훑고, '이 조건을 빼면 몇 곳'을 미리 센 버튼을 보여 준다.
  * 버튼을 누르면 그 조건으로 바로 바뀐다.
  */
 export function EmptyResults({ title, sub, suggestions, onApply, floating }: Props) {
   const t = useTheme();
   const sweep = useRef(new Animated.Value(0)).current;
 
+  const reduce = useReduceMotion();
   useEffect(() => {
-    let loop: Animated.CompositeAnimation | null = null;
-    AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
-      if (reduce) return;
-      loop = Animated.loop(Animated.sequence([
-        Animated.timing(sweep, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-        Animated.timing(sweep, { toValue: -1, duration: 1200, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-        Animated.timing(sweep, { toValue: 0, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-        Animated.delay(600),
-      ]));
-      loop.start();
-    }).catch(() => {});
-    return () => loop?.stop();
-  }, [sweep]);
+    if (reduce) return sweep.setValue(0);
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(sweep, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+      Animated.timing(sweep, { toValue: -1, duration: 1200, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+      Animated.timing(sweep, { toValue: 0, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+      Animated.delay(600),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [sweep, reduce]);
 
-  const translateX = sweep.interpolate({ inputRange: [-1, 1], outputRange: [-10, 10] });
+  const translateX = sweep.interpolate({ inputRange: [-1, 1], outputRange: [-22, 22] });
   const rotate = sweep.interpolate({ inputRange: [-1, 1], outputRange: ['-12deg', '12deg'] });
 
   return (
-    <View style={[styles.box, floating && [styles.floating, { backgroundColor: t.card, shadowColor: t.shadow }]]} accessibilityLiveRegion="polite">
-      <View style={[styles.art, { backgroundColor: t.brandSoft }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Animated.View style={{ transform: [{ translateX }, { rotate }] }}>
-          <Ionicons name="search" size={26} color={t.accent} />
+    <View style={[styles.box, floating && [styles.floating, floatingShadow(t), { backgroundColor: t.card }]]} accessibilityLiveRegion="polite">
+      <View style={styles.art} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <SvgXml xml={EMPTY_BOWL} width={96} height={80} />
+        <Animated.View style={[styles.lens, { transform: [{ translateX }, { rotate }] }]}>
+          <Icon name="search" size={44} />
         </Animated.View>
       </View>
       <Text style={[styles.title, { color: t.text }]}>{title}</Text>
@@ -64,7 +66,7 @@ export function EmptyResults({ title, sub, suggestions, onApply, floating }: Pro
                 <>
                   <Text style={[styles.btnText, { color: pressed ? t.onBrand : t.text }]} numberOfLines={1}>{s.label}</Text>
                   <Text style={[styles.count, { color: pressed ? t.onBrand : t.accent }]}>{s.count.toLocaleString()}곳</Text>
-                  <Ionicons name="arrow-forward" size={16} color={pressed ? t.onBrand : t.accent} />
+                  <Icon name="arrow" size={16} color={pressed ? t.onBrand : t.accent} />
                 </>
               )}
             </Pressable>
@@ -77,12 +79,10 @@ export function EmptyResults({ title, sub, suggestions, onApply, floating }: Pro
 
 const styles = StyleSheet.create({
   box: { alignItems: 'center', gap: 6, paddingHorizontal: 18, paddingVertical: 22 },
-  floating: {
-    marginHorizontal: 16, marginBottom: 14, borderRadius: radius.card, paddingVertical: 18,
-    elevation: 8, shadowOpacity: 0.14, shadowRadius: 18, shadowOffset: { width: 0, height: 8 },
-  },
-  art: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
-  title: { fontSize: font.h2, fontWeight: '900', letterSpacing: tight.h2, textAlign: 'center' },
+  floating: { marginHorizontal: GUTTER, marginBottom: 16, borderRadius: radius.card, paddingVertical: 18 },
+  art: { width: 150, height: 80, alignItems: 'center', justifyContent: 'center' },
+  lens: { position: 'absolute', top: 34 },
+  title: { ...display, fontSize: font.h2 + 1, textAlign: 'center' },
   sub: { fontSize: font.small, textAlign: 'center' },
   list: { alignSelf: 'stretch', gap: 8, marginTop: 10 },
   btn: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 46, borderRadius: radius.button, paddingHorizontal: 14 },
