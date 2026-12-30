@@ -1,11 +1,14 @@
 import { router } from 'expo-router';
+import { useContext, useEffect } from 'react';
 import { Animated, Image, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
+import { SplashShowing } from '../src/components/AnimatedSplash';
 import { FoodArt } from '../src/components/FoodImage';
 import { Icon } from '../src/components/Icon';
 import { ProgramIcon } from '../src/components/ProgramIcon';
 import { Steam } from '../src/components/Steam';
 import { useRise } from '../src/lib/motion';
+import { playSimmer } from '../src/lib/sounds';
 import { useIntroStore } from '../src/store/intro';
 import { useLocationStore } from '../src/store/location';
 import { usePlacesStore } from '../src/store/places';
@@ -24,6 +27,9 @@ export default function IntroScreen() {
   const t = useTheme();
   const count = usePlacesStore((s) => s.places.length);
   const bowl = useRise(true);
+  const splash = useContext(SplashShowing);
+  // 스플래시가 걷히면 보글보글, 이 화면을 떠나면 멈춘다
+  useEffect(() => (splash ? undefined : playSimmer()), [splash]);
   const start = async () => {
     await useIntroStore.getState().finish();
     useLocationStore.getState().locate();

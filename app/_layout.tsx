@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Platform, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AnimatedSplash } from '../src/components/AnimatedSplash';
+import { AnimatedSplash, SplashShowing } from '../src/components/AnimatedSplash';
 import { useAdsStore } from '../src/store/ads';
 import { useLocationStore } from '../src/store/location';
 import { usePlacesStore } from '../src/store/places';
@@ -57,11 +57,13 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <StatusBar style={mode === 'dark' && !splash ? 'light' : 'dark'} />
       <SystemBars>
+        <SplashShowing.Provider value={splash}>
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="intro" options={{ animation: 'fade' }} />
           <Stack.Screen name="place/[id]" />
         </Stack>
+        </SplashShowing.Provider>
       </SystemBars>
       {splash ? <AnimatedSplash onDone={() => setSplash(false)} /> : null}
     </SafeAreaProvider>

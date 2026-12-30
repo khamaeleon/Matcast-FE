@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 
-/** MY 탭 '시작 소리' — 앱을 켤 때 스플래시 소리를 낼지. 기기에만 저장, 기본은 켬 */
+/** MY 탭 '시작 소리' — 앱을 켤 때 스플래시·소개 화면 소리를 낼지. 기기에만 저장, 기본은 켬 */
 export const SOUND_KEY = 'matcast:splash-sound:v1';
 
 type State = { on: boolean; hydrate: () => Promise<void>; setOn: (on: boolean) => Promise<void> };

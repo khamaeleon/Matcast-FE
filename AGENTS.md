@@ -43,7 +43,8 @@ npm run apk -- 1.0.12          # (Mac) 버전 맞춤 → 릴리스 APK → dist/
 - **글자가 길거나 클 때**: 목록·카드의 가게 이름은 한 줄(맨 위 큰 카드·상세는 여러 줄), 폭 320px 과 큰 글자 설정에서 겹치지 않는지 본다.
 - **로고 '젓가락 안테나'**(2026-12-30 사용자 선택): 안테나가 젓가락인 웃는 텔레비전, 노란 바탕(#FFC93C). 원본은 `src/art/logo.ts` 하나. 고치면 `node scripts/make-icons.mjs`(Node 23.6 이상)로 PNG 를 다시 만들고 `npx expo prebuild --clean` 후 빌드해야 보인다. 어드민 로고(Matcast-BE `admin/logo.png`)는 `assets/icon.png` 를 128px 로 줄인 것. 예전 로고는 `assets/design/logo-reference/`(기록용, 쓰지 않음).
 - **스플래시**: 시스템 스플래시(꺼진 텔레비전) → `src/components/AnimatedSplash.tsx`(젓가락이 꽂히고 화면이 켜짐, 약 2.6초). 앱을 새로 켤 때마다 나오고, 홈으로 나갔다 돌아올 때는 안 나온다. 둘은 같은 자리·크기여야 튀지 않는다(`SPLASH_LOGO` = `app.config.ts` imageWidth, 테스트가 확인). '동작 줄이기'면 멈춘 로고 1초. 0.6초 규칙의 유일한 예외.
-- **스플래시 소리**(`assets/sounds/splash.m4a`, 3초, `src/lib/splashSound.ts`): 젓가락 톡톡 → 스위치 → 마림바 네 음 → 쩝. 움직임의 시각에 맞춰 섞은 파일이라(시각과 음은 Matcast-BE `docs/handoff.md`) `AnimatedSplash` 의 시각을 바꾸면 소리도 다시 만든다. 무음·진동 모드에서는 안 나고, 듣던 음악은 멈추지 않는다. MY '시작 소리'로 끈다(`src/store/sound.ts`). '동작 줄이기'·웹은 소리 없음. `expo-audio` 는 이 소리에만 쓰고 마이크·백그라운드 재생 권한은 꺼 둔다.
+- **스플래시 소리**(`assets/sounds/splash.m4a`, 3초, `src/lib/sounds.ts`): 젓가락 톡톡 → 스위치 → 마림바 네 음 → 쩝. 움직임의 시각에 맞춰 섞은 파일이라(시각과 음은 Matcast-BE `docs/handoff.md`) `AnimatedSplash` 의 시각을 바꾸면 소리도 다시 만든다. 무음·진동 모드에서는 안 나고, 듣던 음악은 멈추지 않는다. MY '시작 소리'로 끈다(`src/store/sound.ts`). '동작 줄이기'·웹은 소리 없음.
+- **소개 화면 소리**(`assets/sounds/simmer.m4a`, 4초 한 번): 첫 실행 때 스플래시가 걷히면 보글보글, '시작하기'로 떠나면 0.25초에 줄여 멈춘다(`playSimmer`). 무음 모드·음악·'시작 소리' 규칙은 스플래시와 같다. '동작 줄이기'에서는 난다(움직임에 맞춘 소리가 아님). `expo-audio` 는 이 두 소리에만 쓰고 마이크·백그라운드 재생 권한은 꺼 둔다.
 
 ## 광고 (AdMob 네이티브)
 

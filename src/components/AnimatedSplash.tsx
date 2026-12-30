@@ -1,15 +1,18 @@
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect, useRef, type ComponentProps } from 'react';
+import { createContext, useEffect, useRef, type ComponentProps } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
 import { LOGO_BG, LOGO_INK, LOGO_PARTS, logoSvg, SPLASH_LOGO } from '../art/logo';
-import { prepareSplashSound } from '../lib/splashSound';
+import { prepareSplashSound } from '../lib/sounds';
 import { display } from '../theme';
 
 // 이 화면이 그려질 때까지 시스템 스플래시(꺼진 텔레비전)를 붙잡아 둔다
 SplashScreen.preventAutoHideAsync().catch(() => {});
 SplashScreen.setOptions({ duration: 120 });
+
+/** 스플래시가 아직 덮고 있는지 — 아래 화면이 소리를 겹쳐 내지 않게 */
+export const SplashShowing = createContext(false);
 
 const TOTAL = 2600;
 /** '동작 줄이기' 에서 멈춘 로고를 보여 주는 시간 */

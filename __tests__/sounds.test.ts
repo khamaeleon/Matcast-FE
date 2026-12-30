@@ -1,17 +1,18 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const mockPlayer = { isLoaded: true, play: jest.fn(), remove: jest.fn() };
+const mockPlayer = { isLoaded: true, volume: 1, play: jest.fn(), remove: jest.fn() };
 const mockCreate = jest.fn(() => mockPlayer);
 const mockMode = jest.fn(async (_mode: object) => {});
 jest.mock('expo-audio', () => ({ createAudioPlayer: () => mockCreate(), setAudioModeAsync: (m: object) => mockMode(m) }));
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
 
-import { prepareSplashSound } from '../src/lib/splashSound';
+import { playSimmer, prepareSplashSound } from '../src/lib/sounds';
 import { SOUND_KEY, useSoundStore } from '../src/store/sound';
 
 beforeEach(async () => {
   jest.clearAllMocks();
   mockPlayer.isLoaded = true;
+  mockPlayer.volume = 1;
   await AsyncStorage.clear();
 });
 
@@ -45,4 +46,26 @@ it('소리에 문제가 있어도 스플래시를 막지 않는다', async () =>
   mockMode.mockRejectedValueOnce(new Error('x'));
   expect(await prepareSplashSound()).toBeNull();
   warn.mockRestore();
+});
+
+describe('소개 화면 보글보글', () => {
+  const flush = () => new Promise((r) => setTimeout(r, 20));
+
+  it('재생하고, 떠나면 소리를 줄인 뒤 치운다', async () => {
+    const stop = playSimmer();
+    await flush();
+    expect(mockPlayer.play).toHaveBeenCalledTimes(1);
+    stop();
+    stop();
+    await new Promise((r) => setTimeout(r, 400));
+    expect(mockPlayer.volume).toBeLessThan(0.2);
+    expect(mockPlayer.remove).toHaveBeenCalledTimes(1);
+  });
+
+  it('소리가 준비되기 전에 떠나면 울리지 않고 치운다', async () => {
+    playSimmer()();
+    await new Promise((r) => setTimeout(r, 400));
+    expect(mockPlayer.play).not.toHaveBeenCalled();
+    expect(mockPlayer.remove).toHaveBeenCalledTimes(1);
+  });
 });
