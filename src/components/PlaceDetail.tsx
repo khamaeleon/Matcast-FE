@@ -9,6 +9,7 @@ import { appearanceLine, appearanceTitle, kakaoPlaceUrl, openDirections, videoUr
 import { useLocationStore } from '../store/location';
 import { useSavedStore } from '../store/saved';
 import { cardShadow, display, font, GUTTER, radius, tight, useTheme } from '../theme';
+import { DetailAdSlot } from './AdSlot';
 import { BroadcastPill } from './BroadcastPill';
 import { FoodImage } from './FoodImage';
 import { Icon, type IconName } from './Icon';
@@ -26,14 +27,19 @@ type Props = {
   sheet?: boolean;
   /** 지금 보이는지 — 닫힌 시트에서는 김을 멈춘다 */
   active?: boolean;
+  /** 광고를 불러도 되는지 — 지도 시트는 끝까지 올렸을 때만(카드만 넘길 때 보이지 않는 광고를 요청하지 않게) */
+  showAd?: boolean;
 };
 
 /**
  * 가게 상세 내용 — 가게 상세 화면과 지도 탭의 끌어올리는 시트가 같이 쓴다.
  * 가게가 바뀌면 key 를 바꿔 새로 그린다(앞 가게의 도장·튀는 움직임이 다음 가게에서 나오지 않게).
  */
-export function PlaceDetail({ place, sheet = false, active = true }: Props) {
+export function PlaceDetail({ place, sheet = false, active = true, showAd = true }: Props) {
   const t = useTheme();
+  // 한 번 부른 광고는 시트를 내려도 둔다(올릴 때마다 새로 요청하지 않게)
+  const [adOn, setAdOn] = useState(showAd);
+  if (showAd && !adOn) setAdOn(true);
   const me = useLocationStore((s) => s.me);
   const isSaved = useSavedStore((s) => s.saved.includes(place.id));
   const isVisited = useSavedStore((s) => s.visited.includes(place.id));
@@ -87,6 +93,8 @@ export function PlaceDetail({ place, sheet = false, active = true }: Props) {
             <InfoRow icon="external" text={kakaoUrl ? (openingHours ? '메뉴와 리뷰는 카카오맵에서 보기' : '영업시간과 메뉴는 카카오맵에서 보기') : null} onPress={() => open(kakaoUrl!)} />
           </View>
         </Section>
+
+        {adOn ? <DetailAdSlot /> : null}
 
         <Section title="나온 방송">
           {place.appearances.map((a, i) => {

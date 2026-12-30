@@ -304,7 +304,7 @@ export default function MapScreen() {
             </View>
           }
         >
-          <PlaceDetail key={selected.id} place={selected} sheet active={sheet > 0} />
+          <PlaceDetail key={selected.id} place={selected} sheet active={sheet > 0} showAd={sheet === 2} />
         </DragSheet>
       ) : null}
       </View>

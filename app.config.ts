@@ -9,6 +9,9 @@ if (process.env.EAS_BUILD) {
   }
 }
 
+// AdMob 앱 ID('matcast' Android). 비밀값이 아니다(APK 에 그대로 들어감). 없으면 앱이 켜지자마자 꺼진다. 광고 단위 ID 는 어드민 '광고 관리'.
+const ADMOB_ANDROID_APP_ID = 'ca-app-pub-9915958496688455~4130073695';
+
 const config: ExpoConfig = {
   name: '맛캐스트',
   slug: 'matcast',
@@ -40,8 +43,11 @@ const config: ExpoConfig = {
     ['expo-font', { android: { fonts: [{ fontFamily: 'Jua', fontDefinitions: [{ path: './assets/fonts/Jua-Regular.ttf', weight: 400 }] }] }, ios: { fonts: ['./assets/fonts/Jua-Regular.ttf'] } }],
     ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 200, backgroundColor: '#FF7A1F' }],
     ['expo-location', { locationWhenInUsePermission: '근처 맛집을 보여주려고 위치를 사용해요' }],
+    // iOS 는 광고를 끄지만(src/ads/config.ts) 앱 ID 가 없으면 앱이 꺼져서 구글 테스트 앱 ID 를 둔다
+    ['react-native-google-mobile-ads', { androidAppId: ADMOB_ANDROID_APP_ID, iosAppId: 'ca-app-pub-3940256099942544~1458002511' }],
     // MHz 와 같은 이유(worklets prefab 이 arm64 만 제공)로 arm64 만 빌드
-    ['expo-build-properties', { android: { buildArchs: ['arm64-v8a'] } }],
+    // extraProguardRules: 광고 SDK 가 쓰는 WorkManager(Room 2.2.5)의 DB 생성자를 R8 이 지우면 릴리스 앱이 켜지자마자 꺼진다
+    ['expo-build-properties', { android: { buildArchs: ['arm64-v8a'], extraProguardRules: '-keep class * extends androidx.room.RoomDatabase { <init>(); }' } }],
   ],
   web: { favicon: './assets/favicon.png', output: 'single', bundler: 'metro' },
   // 웹 버전은 https://matcast.adpilot.co.kr/ (도메인 루트). 경로 아래에서 서비스할 때만 웹 빌드에 EXPO_WEB_BASE_URL(예: /web)을 준다.

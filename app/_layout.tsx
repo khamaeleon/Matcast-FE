@@ -5,6 +5,7 @@ import { useEffect, type ReactNode } from 'react';
 import { Platform, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useAdsStore } from '../src/store/ads';
 import { useLocationStore } from '../src/store/location';
 import { usePlacesStore } from '../src/store/places';
 import { useSavedStore } from '../src/store/saved';
@@ -34,11 +35,12 @@ function SystemBars({ children }: { children: ReactNode }) {
   );
 }
 
-/** 앱 시작 시 한 번: 가게 데이터, 저장 기록, 테마. 내 위치는 소개 화면을 본 뒤에만 묻는다 */
+/** 앱 시작 시 한 번: 가게 데이터, 광고 설정, 저장 기록, 테마. 내 위치는 소개 화면을 본 뒤에만 묻는다 */
 export default function RootLayout() {
   const mode = useThemeMode();
   useEffect(() => {
     usePlacesStore.getState().load();
+    useAdsStore.getState().load();
     useSavedStore.getState().hydrate();
     useThemeStore.getState().hydrate();
     useIntroStore.getState().hydrate().then(() => {

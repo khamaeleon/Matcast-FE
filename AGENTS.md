@@ -43,6 +43,16 @@ npm run apk -- 1.0.12          # (Mac) 버전 맞춤 → 릴리스 APK → dist/
 - **글자가 길거나 클 때**: 목록·카드의 가게 이름은 한 줄(맨 위 큰 카드·상세는 여러 줄), 폭 320px 과 큰 글자 설정에서 겹치지 않는지 본다.
 - 아이콘·스플래시: 승인한 3번 시안은 `assets/design/logo-reference/approved-concept.png`, 배경 분리 원본은 같은 폴더의 `icon.png`·`mark.png`. `node scripts/make-icons.mjs`(sharp)로 앱 PNG를 만든다. 캐릭터를 다시 그리거나 단순화하지 않는다. 배경은 귤색. 바꾸면 `npx expo prebuild --clean` 후 빌드해야 보인다.
 
+## 광고 (AdMob 네이티브)
+
+- 위치는 둘: **목록 탭**(5번째 가게 뒤, 그다음 10곳마다, 최대 10개 — `src/lib/ads.ts` `withAds`)과 **가게 상세**('가게 정보'와 '나온 방송' 사이). 지도 위·탭 바 근처·소개/로딩/빈 화면·길찾기 전면 광고는 넣지 않는다(잘못 누르기·정책).
+- 화면은 `src/components/AdSlot.tsx` 만 쓴다. SDK 를 쓰는 파일은 `src/ads/AdMobViews.tsx`(화면)와 `src/store/ads.ts`(동의·초기화) 둘이고, 네이티브 모듈이 있는 안드로이드에서만 불러온다. 웹은 `metro.config.js` 가 빈 모듈로 바꾼다. iOS 는 꺼 둠.
+- 켜기/끄기·테스트 광고 여부·광고 단위 ID 는 어드민 '광고 관리' → `GET /config`(앱을 켤 때 한 번, `src/store/ads.ts`). 못 받으면 광고 없음. 개발 빌드(`__DEV__`)는 늘 구글 테스트 광고. **실제 광고를 직접 누르지 않는다**(계정 정지).
+- **앱 ID 는 빌드 때 정해진다**(`app.config.ts`, 애드몹 앱 'matcast' Android). 바꾸면 새 APK. 광고 단위 기본값은 BE `src/ads/settings.js`(목록 `matcast-list`, 상세 `matcast-detail`).
+- 카드에는 '광고' 표시를 붙이고 오른쪽 위는 AdChoices 자리로 비운다. 음식 그림을 쓰지 않고 버튼 색은 길찾기와 다르게. 이미지 칸은 120×120 이상.
+- 요청은 곧 보일 때만: 목록은 화면 아래 5줄 안, 지도 시트는 끝까지 올렸을 때. 목록 광고는 칸별로 1시간 다시 쓴다. 못 받으면 자리를 없앤다.
+- 바꾸지 말 것: 목록 `FlatList` 의 `removeClippedSubviews={false}`(켜면 미리 받은 광고 이미지가 빈다), `app.config.ts` 의 `extraProguardRules`(빼면 릴리스 앱이 켜지자마자 꺼진다).
+
 ## 작업 규칙
 
 - 가게(Place)가 중심 단위. 한 가게가 여러 프로그램에 나오면 방송 표시(`BroadcastPill`)와 상세의 '나온 방송'으로 보여 준다. 그룹핑은 서버가 한다.
