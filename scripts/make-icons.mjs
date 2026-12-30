@@ -1,45 +1,29 @@
 #!/usr/bin/env node
-// 승인 시안에서 배경을 분리한 원본을 사용한다. 캐릭터를 다시 그리지 않는다.
-// 배경색은 앱 테마의 메인색 귤색(theme.ts brand)으로 — 승인 시안의 주황과 같다. 흰 심볼은 원본 그대로, 위치·크기도 원본과 같다.
+// 로고 원본(src/art/logo.ts)으로 앱 아이콘·스플래시·파비콘 PNG 를 만든다. Node 23.6 이상(.ts 를 바로 읽는다).
+// 바꾼 뒤에는 npx expo prebuild --clean 후 빌드해야 앱에 보인다.
 import sharp from 'sharp';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
-const root = fileURLToPath(new URL('..', import.meta.url));
-const asset = (name) => `${root}/assets/${name}`;
-const brand = '#FF7A1F';
-const iconSource = asset('design/logo-reference/icon.png');
-const markSource = asset('design/logo-reference/mark.png');
+import { LOGO, LOGO_BG, LOGO_MONO, LOGO_PARTS, logoSvg } from '../src/art/logo.ts';
 
-// 시안의 흰색 심볼을 알파 채널로 분리해 적응형·테마 아이콘에도 같은 형태를 사용한다.
-const { data, info } = await sharp(iconSource).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-for (let i = 0; i < data.length; i += 4) {
-  const white = Math.min(data[i], data[i + 1], data[i + 2]);
-  data[i + 3] = Math.round(Math.max(0, Math.min(1, (white - 160) / 95)) * 255);
-  data[i] = data[i + 1] = data[i + 2] = 255;
-}
-const symbolFull = await sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } }).png().toBuffer();
-const symbol = await sharp(symbolFull).trim().png().toBuffer();
-// 정사각 아이콘: 메인색 바탕에 원본 위치 그대로의 흰 심볼
-const inkIcon = await sharp({ create: { width: info.width, height: info.height, channels: 3, background: brand } })
-  .composite([{ input: symbolFull }]).png().toBuffer();
-async function foreground(size, width) {
-  const logo = await sharp(symbol).resize({ width, height: width, fit: 'inside' }).png().toBuffer();
-  return sharp({ create: { width: size, height: size, channels: 4, background: '#00000000' } })
-    .composite([{ input: logo, gravity: 'centre' }]).png().toBuffer();
+const root = fileURLToPath(new URL('..', import.meta.url));
+/** size 정사각 안에 로고 칸(200×200)을 box 크기로 가운데에. bg 가 없으면 투명 */
+async function draw(svg, size, box, bg) {
+  const input = await sharp(Buffer.from(svg), { density: (72 * box) / 200 }).resize(box, box).png().toBuffer();
+  const img = sharp({ create: { width: size, height: size, channels: 4, background: bg ?? '#00000000' } }).composite([{ input, gravity: 'centre' }]);
+  const png = await img.png().toBuffer();
+  return bg ? sharp(png).removeAlpha().png().toBuffer() : png;
 }
 const outputs = {
-  icon: await sharp(inkIcon).resize(1024, 1024).removeAlpha().png().toBuffer(),
-  'adaptive-icon': await foreground(1024, 600),
-  'monochrome-icon': await foreground(1024, 600),
-  'splash-icon': await foreground(1024, 640),
-  favicon: await sharp(inkIcon).resize(196, 196).png().toBuffer(),
-  mark: await sharp(markSource).trim().resize(512, 512, { fit: 'contain', background: '#00000000' }).png().toBuffer(),
+  icon: await draw(LOGO, 1024, 840, LOGO_BG),
+  // 적응형 아이콘은 가운데 지름 626px 안만 늘 보인다
+  'adaptive-icon': await draw(LOGO, 1024, 620),
+  'monochrome-icon': await draw(LOGO_MONO, 1024, 620),
+  // 시스템 스플래시는 꺼진 텔레비전 — 움직이는 스플래시(components/AnimatedSplash)가 같은 자리에서 이어받는다
+  'splash-icon': await draw(logoSvg(LOGO_PARTS.body), 1024, 1024),
+  favicon: await draw(LOGO, 196, 172, LOGO_BG),
 };
-for (const [name, png] of Object.entries(outputs)) {
-  await writeFile(asset(`${name}.png`), png);
-  const { width, height } = await sharp(png).metadata();
-  // 기존 SVG 경로도 같은 이미지로 맞춰 예전 벡터 로고가 다시 쓰이지 않게 한다.
-  await writeFile(asset(`design/${name}.svg`), `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><image width="${width}" height="${height}" href="data:image/png;base64,${png.toString('base64')}"/></svg>\n`);
-}
-console.log(`승인 시안의 흰색 심볼·${brand}(귤색) 배경으로 앱 이미지 갱신`);
+for (const [name, png] of Object.entries(outputs)) await writeFile(`${root}/assets/${name}.png`, png);
+await writeFile(`${root}/assets/design/logo.svg`, `${LOGO}\n`);
+console.log(`로고 이미지 ${Object.keys(outputs).length}개를 만들었어요`);

@@ -15,11 +15,11 @@ const ADMOB_ANDROID_APP_ID = 'ca-app-pub-9915958496688455~4130073695';
 const config: ExpoConfig = {
   name: '맛캐스트',
   slug: 'matcast',
-  version: '1.0.1',
+  version: '1.0.2',
   scheme: 'matcast',
   orientation: 'portrait',
   userInterfaceStyle: 'automatic', // 앱 색은 MY 탭의 화이트·다크 설정을 따른다
-  // 아이콘·스플래시는 승인 시안 원본에서 scripts/make-icons.mjs로 만든다(캐릭터 재해석 금지)
+  // 아이콘·스플래시는 로고 원본 src/art/logo.ts 에서 scripts/make-icons.mjs 로 만든다
   icon: './assets/icon.png',
   ios: {
     supportsTablet: false,
@@ -28,11 +28,11 @@ const config: ExpoConfig = {
   },
   android: {
     package: 'com.khamaeleon.matcast',
-    versionCode: 6,
+    versionCode: 9,
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-icon.png',
       monochromeImage: './assets/monochrome-icon.png',
-      backgroundColor: '#FF7A1F', // theme.ts brand(귤색)
+      backgroundColor: '#FFC93C', // src/art/logo.ts LOGO_BG
     },
     permissions: ['android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION'],
   },
@@ -41,7 +41,10 @@ const config: ExpoConfig = {
     'expo-status-bar',
     // 제목·가게 이름 글꼴(Jua, SIL OFL). 앱에 심어 첫 화면부터 바로 보인다. 웹은 app/_layout.tsx 에서 불러온다
     ['expo-font', { android: { fonts: [{ fontFamily: 'Jua', fontDefinitions: [{ path: './assets/fonts/Jua-Regular.ttf', weight: 400 }] }] }, ios: { fonts: ['./assets/fonts/Jua-Regular.ttf'] } }],
-    ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 200, backgroundColor: '#FF7A1F' }],
+    // 꺼진 텔레비전. 이어서 움직이는 스플래시가 나온다 — imageWidth 는 src/art/logo.ts 의 SPLASH_LOGO 와 같게
+    ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 180, backgroundColor: '#FFC93C' }],
+    // 스플래시 소리만 낸다 — 마이크·백그라운드 재생 권한은 넣지 않는다
+    ['expo-audio', { microphonePermission: false, recordAudioAndroid: false, enableBackgroundPlayback: false }],
     ['expo-location', { locationWhenInUsePermission: '근처 맛집을 보여주려고 위치를 사용해요' }],
     // iOS 는 광고를 끄지만(src/ads/config.ts) 앱 ID 가 없으면 앱이 꺼져서 구글 테스트 앱 ID 를 둔다
     ['react-native-google-mobile-ads', { androidAppId: ADMOB_ANDROID_APP_ID, iosAppId: 'ca-app-pub-3940256099942544~1458002511' }],

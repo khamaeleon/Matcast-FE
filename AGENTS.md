@@ -41,7 +41,9 @@ npm run apk -- 1.0.12          # (Mac) 버전 맞춤 → 릴리스 APK → dist/
 - **빈 화면·로딩**: 검색·채널 결과가 없으면 `EmptyResults`(조건을 빼면 몇 곳인지 미리 센 버튼), 저장이 없거나 불러오지 못하면 `EmptyBowl`. 첫 로딩만 김 나는 그릇, 나머지는 `Skeleton` 의 카드 모양 자리.
 - **움직임**: RN `Animated` 와 `src/lib/motion.ts` 의 훅만 쓴다(새 애니메이션 라이브러리 금지). `transform`·`opacity` 만, 한 번짜리는 0.6초 안에. 휴대폰의 '동작 줄이기'가 켜지면 바로 끝 상태로(`useReduceMotion`). 탭 전환은 즉시 — 늦어 보인다는 의견으로 탭 바 효과를 한 번 뺐다.
 - **글자가 길거나 클 때**: 목록·카드의 가게 이름은 한 줄(맨 위 큰 카드·상세는 여러 줄), 폭 320px 과 큰 글자 설정에서 겹치지 않는지 본다.
-- 아이콘·스플래시: 승인한 3번 시안은 `assets/design/logo-reference/approved-concept.png`, 배경 분리 원본은 같은 폴더의 `icon.png`·`mark.png`. `node scripts/make-icons.mjs`(sharp)로 앱 PNG를 만든다. 캐릭터를 다시 그리거나 단순화하지 않는다. 배경은 귤색. 바꾸면 `npx expo prebuild --clean` 후 빌드해야 보인다.
+- **로고 '젓가락 안테나'**(2026-12-30 사용자 선택): 안테나가 젓가락인 웃는 텔레비전, 노란 바탕(#FFC93C). 원본은 `src/art/logo.ts` 하나. 고치면 `node scripts/make-icons.mjs`(Node 23.6 이상)로 PNG 를 다시 만들고 `npx expo prebuild --clean` 후 빌드해야 보인다. 어드민 로고(Matcast-BE `admin/logo.png`)는 `assets/icon.png` 를 128px 로 줄인 것. 예전 로고는 `assets/design/logo-reference/`(기록용, 쓰지 않음).
+- **스플래시**: 시스템 스플래시(꺼진 텔레비전) → `src/components/AnimatedSplash.tsx`(젓가락이 꽂히고 화면이 켜짐, 약 2.6초). 앱을 새로 켤 때마다 나오고, 홈으로 나갔다 돌아올 때는 안 나온다. 둘은 같은 자리·크기여야 튀지 않는다(`SPLASH_LOGO` = `app.config.ts` imageWidth, 테스트가 확인). '동작 줄이기'면 멈춘 로고 1초. 0.6초 규칙의 유일한 예외.
+- **스플래시 소리**(`assets/sounds/splash.m4a`, 3초, `src/lib/splashSound.ts`): 젓가락 톡톡 → 스위치 → 마림바 네 음 → 쩝. 움직임의 시각에 맞춰 섞은 파일이라(시각과 음은 Matcast-BE `docs/handoff.md`) `AnimatedSplash` 의 시각을 바꾸면 소리도 다시 만든다. 무음·진동 모드에서는 안 나고, 듣던 음악은 멈추지 않는다. MY '시작 소리'로 끈다(`src/store/sound.ts`). '동작 줄이기'·웹은 소리 없음. `expo-audio` 는 이 소리에만 쓰고 마이크·백그라운드 재생 권한은 꺼 둔다.
 
 ## 광고 (AdMob 네이티브)
 

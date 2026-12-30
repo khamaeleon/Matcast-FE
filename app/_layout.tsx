@@ -1,14 +1,16 @@
 import { loadAsync } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Platform, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AnimatedSplash } from '../src/components/AnimatedSplash';
 import { useAdsStore } from '../src/store/ads';
 import { useLocationStore } from '../src/store/location';
 import { usePlacesStore } from '../src/store/places';
 import { useSavedStore } from '../src/store/saved';
+import { useSoundStore } from '../src/store/sound';
 import { useIntroStore } from '../src/store/intro';
 import { useThemeStore } from '../src/store/theme';
 import { isPreview } from '../src/lib/preview';
@@ -38,11 +40,14 @@ function SystemBars({ children }: { children: ReactNode }) {
 /** 앱 시작 시 한 번: 가게 데이터, 광고 설정, 저장 기록, 테마. 내 위치는 소개 화면을 본 뒤에만 묻는다 */
 export default function RootLayout() {
   const mode = useThemeMode();
+  // 앱을 새로 켤 때마다 나온다(어드민 휴대폰 미리보기는 건너뜀). 그동안 뒤에서 가게를 불러온다
+  const [splash, setSplash] = useState(!isPreview);
   useEffect(() => {
     usePlacesStore.getState().load();
     useAdsStore.getState().load();
     useSavedStore.getState().hydrate();
     useThemeStore.getState().hydrate();
+    useSoundStore.getState().hydrate();
     useIntroStore.getState().hydrate().then(() => {
       if (useIntroStore.getState().seen && !isPreview) useLocationStore.getState().locate();
     });
@@ -50,7 +55,7 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
+      <StatusBar style={mode === 'dark' && !splash ? 'light' : 'dark'} />
       <SystemBars>
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="(tabs)" />
@@ -58,6 +63,7 @@ export default function RootLayout() {
           <Stack.Screen name="place/[id]" />
         </Stack>
       </SystemBars>
+      {splash ? <AnimatedSplash onDone={() => setSplash(false)} /> : null}
     </SafeAreaProvider>
   );
 }

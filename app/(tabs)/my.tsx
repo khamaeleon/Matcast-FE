@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
 import type { Place } from '../../src/api/places';
@@ -18,6 +18,7 @@ import { distanceMeters, formatDistance } from '../../src/lib/geo';
 import { useLocationStore } from '../../src/store/location';
 import { usePlacesStore } from '../../src/store/places';
 import { useSavedStore } from '../../src/store/saved';
+import { useSoundStore } from '../../src/store/sound';
 import { THEME_MODES, useThemeStore, type ThemeMode } from '../../src/store/theme';
 import { cardShadow, display, font, GUTTER, radius, tight, useTheme } from '../../src/theme';
 
@@ -30,6 +31,7 @@ export default function MyScreen() {
   const { me, permission, locate } = useLocationStore();
   const { saved, visited, hydrated } = useSavedStore();
   const { mode, setMode } = useThemeStore();
+  const { on: sound, setOn: setSound } = useSoundStore();
   const [tab, setTab] = useState<'saved' | 'visited'>('saved');
   const ids = tab === 'saved' ? saved : visited;
   const list = useMemo(() => places.filter((p) => ids.includes(p.id)), [ids, places]);
@@ -69,6 +71,13 @@ export default function MyScreen() {
             ))}
           </View>
         </Row>
+        {/* 웹은 브라우저가 자동 재생을 막아 소리가 없다 */}
+        {Platform.OS === 'web' ? null : <Row label="시작 소리" line>
+          <View style={styles.modes} accessibilityRole="radiogroup" accessibilityLabel="시작 소리">
+            <Chip label="켬" on={sound} onPress={() => setSound(true)} />
+            <Chip label="끔" on={!sound} onPress={() => setSound(false)} />
+          </View>
+        </Row>}
         <Pressable onPress={onPermission} accessibilityRole="button"><Row label="위치 권한" value={PERMISSION_TEXT[permission]} line /></Pressable>
         <Row label="가게 댓글" value="준비 중" line />
         <Row label="앱 버전" value={Constants.expoConfig?.version ?? '-'} line />

@@ -28,3 +28,11 @@ it('EAS 빌드에서 둘 다 있으면 통과하고 구글 지도 설정은 없�
 it('로컬 개발에서는 키가 없어도 설정을 읽을 수 있다', () => {
   expect(load).not.toThrow();
 });
+
+it('아이콘·시스템 스플래시의 바탕색과 크기는 움직이는 스플래시와 같다(다르면 이어질 때 튄다)', () => {
+  const config = load();
+  const { LOGO_BG, SPLASH_LOGO } = require('../src/art/logo');
+  const splash = config.plugins.find((p: unknown) => Array.isArray(p) && p[0] === 'expo-splash-screen')[1];
+  expect(config.android.adaptiveIcon.backgroundColor).toBe(LOGO_BG);
+  expect(splash).toMatchObject({ backgroundColor: LOGO_BG, imageWidth: SPLASH_LOGO });
+});
