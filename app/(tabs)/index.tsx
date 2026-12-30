@@ -25,8 +25,10 @@ import { usePlacesStore } from '../../src/store/places';
 import { floating, GUTTER, radius, useTheme } from '../../src/theme';
 
 const KAKAO_JS_KEY = (process.env.EXPO_PUBLIC_KAKAO_JS_KEY ?? '').trim();
-/** 목록에서 고른 가게를 보여 줄 확대 수준 (카카오 지도 level, 작을수록 가까이) */
+/** 목록·검색에서 고른 가게를 보여 줄 확대 수준 (카카오 지도 level, 작을수록 가까이) */
 const FOCUS_LEVEL = 3;
+/** 내 위치 버튼의 확대 수준 — 처음 화면(fitTo, 가장 가까워도 3)보다 늘 더 가까이 */
+const LOCATE_LEVEL = 2;
 
 /**
  * 지도 탭: 위는 채널 바(검색 + 프로그램 알약), 아래는 가까운 가게 카드 넘기기.
@@ -124,6 +126,17 @@ export default function MapScreen() {
     if (ready) map.current?.run('setSelected', selectedId);
   }, [ready, selectedId]);
 
+  // 검색한 뒤 처음 누른 가게(핀·카드)는 가까이 확대해 보여 준다. 그다음부터는 사용자가 맞춘 배율 그대로
+  const zoomNext = useRef(false);
+  useEffect(() => { zoomNext.current = query.trim() !== ''; }, [query]);
+  const zoomAfterSearch = useCallback((p: Place) => {
+    if (!zoomNext.current || !ready) return false;
+    zoomNext.current = false;
+    fitted.current = true;
+    map.current?.run('zoomTo', p.lat, p.lng, FOCUS_LEVEL);
+    return true;
+  }, [ready]);
+
   // 핀을 처음 누르면 선택(그 카드로 넘어감), 고른 핀을 한 번 더 누르면 시트가 올라와 가게 상세
   const selectedRef = useRef<number | null>(null);
   selectedRef.current = selectedId;
@@ -133,6 +146,7 @@ export default function MapScreen() {
     if (!p) return;
     const next = onPinTap(selectedRef.current, id);
     select(p);
+    zoomAfterSearch(p);
     // 이미 고른 핀을 다시 누르면 절반으로 연다. 시트가 열린 채 다른 핀을 누르면 열린 채 그 가게로
     if (next.expand) setSheet((v) => Math.max(v, 1));
   };
@@ -164,9 +178,9 @@ export default function MapScreen() {
     setAnchor(null); // 카드도 내 위치 기준으로
     if (c && ready) {
       fitted.current = true;
-      fitAround(c);
+      map.current?.run('zoomTo', c.lat, c.lng, LOCATE_LEVEL); // 내 주변 골목까지 가까이
     }
-  }, [me, locate, ready, fitAround]);
+  }, [me, locate, ready]);
 
   // 자동완성에서 고르면: 가게는 검색어를 비우고 그 가게로 가서 상세를 절반으로, 지역·메뉴는 그 말로 검색
   const onPickSuggestion = useCallback((s: Suggestion) => {
@@ -190,9 +204,10 @@ export default function MapScreen() {
   }, [ready]);
   // 카드를 누르면: 고르고 옮긴 뒤 상세 시트를 연다
   const onOpen = useCallback((p: Place) => {
-    onSwipe(p);
+    if (zoomAfterSearch(p)) setSelectedId(p.id);
+    else onSwipe(p);
     setSheet(1);
-  }, [onSwipe]);
+  }, [onSwipe, zoomAfterSearch]);
 
   const selected = visible.find((p) => p.id === selectedId) ?? null;
   const dist = (p: { lat: number; lng: number }) => (me ? formatDistance(distanceMeters(me, p)) : null);

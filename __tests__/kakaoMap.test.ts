@@ -48,6 +48,11 @@ describe('buildMapHtml', () => {
     expect(html).toContain(`map.setLevel(${CLUSTER_MIN_LEVEL - 1})`);
   });
 
+  it('검색 뒤 처음 누를 때 쓰는 zoomTo 는 멀리 볼 때만 확대한다(더 가까이 보고 있으면 멀어지지 않게)', () => {
+    const html = buildMapHtml('k');
+    expect(html).toContain('window.zoomTo=function(lat,lng,level){if(map.getLevel()>level){map.setLevel(level);}');
+  });
+
   it('음식 그림은 종류마다 한 번만 넣고 핀은 번호로 가리킨다', () => {
     const html = buildMapHtml('k');
     expect(html.match(/data:image\/svg\+xml/g)).toHaveLength(FOOD_KINDS.length);

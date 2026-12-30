@@ -15,7 +15,7 @@ const ADMOB_ANDROID_APP_ID = 'ca-app-pub-9915958496688455~4130073695';
 const config: ExpoConfig = {
   name: '맛캐스트',
   slug: 'matcast',
-  version: '1.0.4',
+  version: '1.0.5',
   scheme: 'matcast',
   orientation: 'portrait',
   userInterfaceStyle: 'automatic', // 앱 색은 MY 탭의 화이트·다크 설정을 따른다
@@ -28,7 +28,7 @@ const config: ExpoConfig = {
   },
   android: {
     package: 'com.khamaeleon.matcast',
-    versionCode: 11,
+    versionCode: 12,
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-icon.png',
       monochromeImage: './assets/monochrome-icon.png',

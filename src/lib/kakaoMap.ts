@@ -9,7 +9,7 @@ import { foodKind } from './foodKind';
  */
 export const MAP_BASE_URL = 'https://matcast.api.adpilot.co.kr';
 
-/** 이 지도 level 부터(숫자가 클수록 멀리) 가까운 핀을 묶어 개수로 보여 준다. 목록에서 고른 가게(level 3)·내 위치(level 5)는 낱개로 */
+/** 이 지도 level 부터(숫자가 클수록 멀리) 가까운 핀을 묶어 개수로 보여 준다. 목록에서 고른 가게(level 3)·내 위치(level 2)는 낱개로 */
 export const CLUSTER_MIN_LEVEL = 6;
 
 /** fitTo 로 맞출 때 이보다 더 가까이(숫자가 작게)는 확대하지 않는다 — 가게 두세 곳이 골목 하나에 몰려 있어도 주변이 보이게 */
@@ -153,6 +153,8 @@ export function buildMapHtml(jsKey: string): string {
       var el=document.createElement('div');el.className='me';el.innerHTML='<i></i><i></i><b></b>';
       me=new kakao.maps.CustomOverlay({position:new kakao.maps.LatLng(lat,lng),content:el,yAnchor:0.5,zIndex:5});me.setMap(map);
     };
+    // 가까이 확대하며 옮기기(검색 결과를 처음 눌렀을 때, 내 위치 버튼). 이미 더 가까이 보고 있으면 그대로 둔다
+    window.zoomTo=function(lat,lng,level){if(map.getLevel()>level){map.setLevel(level);}map.panTo(new kakao.maps.LatLng(lat,lng));};
     window.moveTo=function(lat,lng,level){map.setLevel(level);map.panTo(new kakao.maps.LatLng(lat,lng));};
     // 여러 지점(내 위치 + 가까운 가게)이 한 화면에 들어오게. 위(채널 바)·아래(가게 카드)에 가리는 만큼 여백을 둔다.
     // 지점끼리 아주 가까우면 너무 들어가지 않게 FIT_MIN_LEVEL 까지만 확대
