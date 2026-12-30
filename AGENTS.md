@@ -24,7 +24,7 @@ npm run apk -- 1.0.12          # (Mac) 버전 맞춤 → 릴리스 APK → dist/
 - 하단 탭 바(`src/components/FloatingTabBar.tsx`)는 화면 아래에 붙고 위 모서리만 둥글다. 화면 위에 떠 있으므로 **각 탭 화면은 아래에 `TAB_BAR_HEIGHT` 여백**을 둔다. 지도 탭에서 상세 시트가 열리면 탭 바가 내려가 숨는다(화면이 `tabBarStyle: { display: 'none' }` 를 주면 `FloatingTabBarHost` 가 숨김). 지도 탭은 카드·시트를 탭 바 위 영역(`areaH`)에서 계산한다.
 - `app/place/[id].tsx` 가게 상세. 내용은 `src/components/PlaceDetail.tsx` 로, 지도 탭의 끌어올리는 시트(`DragSheet`)도 같은 내용을 쓴다
 - `app/intro.tsx` 첫 실행 소개 화면(한 번만, `src/store/intro`). 위치 권한은 여기서 '시작하기'를 누른 뒤에 묻는다
-- 상태: `src/store/places`(서버 데이터+캐시) · `location`(내 위치·권한) · `saved`(저장·가봤어요, 기기에만) · `theme`(화이트·다크) · `intro`(소개 화면 봤는지)
+- 상태: `src/store/places`(서버 데이터+캐시 — 안드로이드는 한 줄 2MB 까지만 읽어 `src/lib/placesCache.ts` 가 나눠 저장) · `location`(내 위치·권한) · `saved`(저장·가봤어요, 기기에만) · `theme`(화이트·다크) · `intro`(소개 화면 봤는지)
 - API 호출은 `src/api/`, 거리·필터·회차·링크 등 순수 로직은 `src/lib/`(테스트는 `__tests__/`)
 
 ## 디자인

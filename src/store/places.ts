@@ -1,10 +1,8 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 
 import { fetchPlaces, fetchPrograms, type Place, type Program } from '../api/places';
+import { readPlacesCache, writePlacesCache } from '../lib/placesCache';
 import { withProgramColors } from '../lib/programColors';
-
-export const CACHE_KEY = 'matcast:places:v1';
 
 type State = {
   places: Place[];
@@ -22,9 +20,9 @@ export const usePlacesStore = create<State>((set) => ({
     set({ status: 'loading' });
     let cached: Place[] | null = null;
     try {
-      const raw = await AsyncStorage.getItem(CACHE_KEY);
+      const saved = await readPlacesCache();
       // 배지 색은 앱 색(lib/programColors)으로 — 예전 캐시도 같은 색으로 보이게 읽을 때도 바꾼다
-      cached = raw ? withProgramColors(JSON.parse(raw) as Place[]) : null;
+      cached = saved && withProgramColors(saved);
       if (cached) set({ places: cached, programs: programsFromPlaces(cached) });
     } catch {
       cached = null;
@@ -36,7 +34,7 @@ export const usePlacesStore = create<State>((set) => ({
       fetchPrograms()
         .then((programs) => set({ programs }))
         .catch(() => set({ programs: programsFromPlaces(places) }));
-      await AsyncStorage.setItem(CACHE_KEY, JSON.stringify(places)).catch(() => {});
+      await writePlacesCache(places).catch(() => {});
     } catch {
       set({ status: cached ? 'ready' : 'error' });
     }
