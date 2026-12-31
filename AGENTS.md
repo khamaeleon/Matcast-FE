@@ -26,6 +26,7 @@ npm run apk -- 1.0.12          # (Mac) 버전 맞춤 → 릴리스 APK → dist/
 - `app/intro.tsx` 첫 실행 소개 화면(한 번만, `src/store/intro`). '카카오로 시작하기'·'로그인 없이 시작하기' 두 버튼, 서버에 로그인이 꺼져 있거나 이미 로그인했으면 '시작하기' 하나. 위치 권한은 버튼을 누른 뒤에 묻는다
 - 상태: `src/store/places`(서버 데이터+캐시 — 안드로이드는 한 줄 2MB 까지만 읽어 `src/lib/placesCache.ts` 가 나눠 저장) · `location`(내 위치·권한) · `saved`(저장·가봤어요, 기기에만) · `theme`(화이트·다크) · `intro`(소개 화면 봤는지)
 - 후기: 상세의 `src/components/Reviews.tsx`(로그인 전 흐린 글 2개 + 카카오 로그인, 뒤에는 목록), 쓰기 `app/review.tsx`, 닉네임 `app/nickname.tsx`(글 쓰는 화면은 시트·탭 안에 넣지 않고 `FormScreen` 으로 따로 — 키보드에 가려진다), MY 탭 오른쪽 위 `AccountBadge`(로그인하기 → `LoginPopup`, 로그인하면 계정명·포인트 한 줄, 누르면 `AttendancePopup` 출석체크). 닉네임·가린 사람·탈퇴는 '설정' 칸의 줄(`AccountRows`), 로그아웃은 화면 맨 아래(`LogoutButton`). 가운데 팝업은 `Popup` 하나로 만든다. 로그인 상태는 `src/store/session.ts`(토큰은 `expo-secure-store`), 웹은 로그인 없음. `app/auth.tsx` 는 카카오에서 돌아오는 주소(`matcast://auth`). 로그인을 쓸 수 있는지는 `GET /config` 의 `login`. 포인트는 서버 `/me` 의 `points` 를 그대로 보여 주고(지금은 늘 0), 후기·출석 하나에 몇 포인트인지는 쓰지 않는다
+- **첫 화면 속도**(2026-12-31, 가게 4천 곳): 서버 응답은 글자 그대로 저장해 두고 새로 받은 것과 같으면 다시 풀거나 그리지 않는다. 지도 핀은 보이는 곳(둘레 반 칸 더)만 만들고 지도가 멈출 때마다 더한다(`kakaoMap.ts` `sync`). 검색 색인은 검색창을 처음 누를 때 만든다. 소개 화면은 안 보이는 지도를 하나 띄워 지도 엔진을 미리 켠다(없으면 '시작하기' 뒤 약 3초 빈다). 켤 때 4천 곳을 훑는 일을 더하지 않는다
 - 흐린 글은 거의 투명한 글자 + `textShadow`. 글자색을 `transparent` 로 하면 안드로이드가 검은 글자로 그린다
 - API 호출은 `src/api/`, 거리·필터·회차·링크 등 순수 로직은 `src/lib/`(테스트는 `__tests__/`)
 
