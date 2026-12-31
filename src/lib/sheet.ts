@@ -36,3 +36,6 @@ export const onPinTap = (selectedId: number | null, tappedId: number) => ({
   selectedId: tappedId,
   expand: selectedId === tappedId,
 });
+
+/** 시트 내용 위의 손짓이 시트를 끄는 것인지 — 위아래로 끌 때만. 살짝 떨린 누르기와 옆으로 넘기는 사진은 뺀다 */
+export const isBodyDrag = ({ dx, dy }: { dx: number; dy: number }) => Math.abs(dy) > 6 && Math.abs(dy) > Math.abs(dx);

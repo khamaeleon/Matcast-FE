@@ -27,7 +27,7 @@ const DECO: { id: string; size: number; at: ViewStyle }[] = [
   { id: 'three_kings', size: 50, at: { right: '6%', bottom: '14%' } },
 ];
 
-/** 첫 실행 소개 화면(한 번만). 카카오로 시작하기 / 로그인 없이 시작하기 → 위치 권한 → 지도. 로그인했거나 서버에 로그인이 없으면 시작하기 하나 */
+/** 첫 실행 소개 화면(한 번만). 로그인하기(팝업에서 고른다) / 로그인 없이 시작하기 → 위치 권한 → 지도. 로그인했거나 서버에 로그인이 없으면 시작하기 하나 */
 export default function IntroScreen() {
   const t = useTheme();
   const count = usePlacesStore((s) => s.places.length);
@@ -42,7 +42,7 @@ export default function IntroScreen() {
     const timer = setTimeout(() => setWarm(true), 700);
     return () => clearTimeout(timer);
   }, [splash]);
-  const canPick = useSessionStore((s) => s.ready && !s.token);
+  const canPick = useSessionStore((s) => s.logins.length > 0 && !s.token);
   const start = async () => {
     await useIntroStore.getState().finish();
     useLocationStore.getState().locate();
@@ -75,7 +75,7 @@ export default function IntroScreen() {
       <View style={{ gap: 12 }}>
         {canPick ? (
           <>
-            <LoginButton label="카카오로 시작하기" onDone={start} />
+            <LoginButton onDone={start} />
             <Pressable onPress={start} accessibilityRole="button" style={[styles.guest, cardShadow(t, 3), { backgroundColor: t.card }]}>
               <Text style={[styles.guestText, { color: t.text }]}>로그인 없이 시작하기</Text>
             </Pressable>
@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
   deco: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   cta: { height: 58, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   ctaText: { fontSize: font.h2, fontWeight: '900', letterSpacing: tight.h2 },
-  guest: { minHeight: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  guest: { minHeight: 52, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   guestText: { fontSize: 16, fontWeight: '700', letterSpacing: tight.body },
   note: { textAlign: 'center', fontSize: font.small, fontWeight: '600' },
 });

@@ -11,6 +11,8 @@ const web = Platform.OS === 'web' && typeof window !== 'undefined';
 const sameOrigin = web && process.env.EXPO_PUBLIC_WEB_SAME_ORIGIN === '1';
 const webApi = web ? (process.env.EXPO_PUBLIC_WEB_API_URL ?? '').trim() : '';
 export const API_URL = (sameOrigin ? window.location.origin : webApi || (process.env.EXPO_PUBLIC_API_URL ?? '')).trim().replace(/\/+$/, '');
+/** 개인정보처리방침 페이지(서버) */
+export const PRIVACY_URL = `${API_URL}/privacy`;
 export const isApiConfigured = API_URL !== '';
 
 const TIMEOUT_MS = 8000;
@@ -23,10 +25,10 @@ export class ApiError extends Error {
 export const apiGet = <T>(path: string, token?: string | null) => request<T>('GET', path, { token });
 
 /** 서버가 준 이유(error)를 그대로 메시지로 쓴다 */
-export async function request<T>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, { token, body, text }: { token?: string | null; body?: object; /** 풀지 않은 글자 그대로 */ text?: boolean } = {}): Promise<T> {
+export async function request<T>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, { token, body, text, timeout = TIMEOUT_MS }: { token?: string | null; body?: object; /** 풀지 않은 글자 그대로 */ text?: boolean; timeout?: number } = {}): Promise<T> {
   if (!isApiConfigured) throw new ApiError('서버 주소가 설정되지 않았어요');
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeout);
   try {
     const res = await fetch(`${API_URL}${path}`, {
       method,

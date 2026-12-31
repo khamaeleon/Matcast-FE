@@ -27,10 +27,6 @@ function CardShape({ tile }: { tile: number }) {
   );
 }
 
-export function PhotoSkeleton() {
-  return <Loading label="가게 사진과 영업시간을 불러오는 중"><View style={styles.row}><Block width={220} height={160} round={radius.tile} /><Block width={130} height={160} round={radius.tile} /></View></Loading>;
-}
-
 /** 지도 아래 카드 자리 — 지도는 떴는데 가게를 아직 받는 동안 */
 export function CarouselSkeleton() {
   const t = useTheme();

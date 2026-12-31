@@ -15,7 +15,7 @@ const ADMOB_ANDROID_APP_ID = 'ca-app-pub-9915958496688455~4130073695';
 const config: ExpoConfig = {
   name: '맛캐스트',
   slug: 'matcast',
-  version: '1.0.7',
+  version: '1.0.8',
   scheme: 'matcast',
   orientation: 'portrait',
   userInterfaceStyle: 'automatic', // 앱 색은 MY 탭의 화이트·다크 설정을 따른다
@@ -28,13 +28,15 @@ const config: ExpoConfig = {
   },
   android: {
     package: 'com.khamaeleon.matcast',
-    versionCode: 15,
+    versionCode: 17,
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-icon.png',
       monochromeImage: './assets/monochrome-icon.png',
       backgroundColor: '#FFC93C', // src/art/logo.ts LOGO_BG
     },
     permissions: ['android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION'],
+    // 후기 사진은 시스템 사진 고르기로 받는다 — 저장소를 읽고 쓰는 권한이 필요 없다
+    blockedPermissions: ['android.permission.READ_EXTERNAL_STORAGE', 'android.permission.WRITE_EXTERNAL_STORAGE'],
   },
   plugins: [
     'expo-router',
@@ -47,6 +49,8 @@ const config: ExpoConfig = {
     ['expo-audio', { microphonePermission: false, recordAudioAndroid: false, enableBackgroundPlayback: false }],
     // 로그인 토큰 보관. 얼굴 인식은 쓰지 않는다
     ['expo-secure-store', { faceIDPermission: false }],
+    // 사진첩에서 고르기만 한다 — 카메라·마이크 권한은 넣지 않는다
+    ['expo-image-picker', { photosPermission: '후기에 올릴 사진을 고르려고 사진첩을 열어요', cameraPermission: false, microphonePermission: false }],
     ['expo-location', { locationWhenInUsePermission: '근처 맛집을 보여주려고 위치를 사용해요' }],
     // iOS 는 광고를 끄지만(src/ads/config.ts) 앱 ID 가 없으면 앱이 꺼져서 구글 테스트 앱 ID 를 둔다
     ['react-native-google-mobile-ads', { androidAppId: ADMOB_ANDROID_APP_ID, iosAppId: 'ca-app-pub-3940256099942544~1458002511' }],

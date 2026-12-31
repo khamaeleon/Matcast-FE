@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, type ComponentRef, type ReactN
 import { Animated, PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useReduceMotion } from '../lib/motion';
-import { nextStop, projectSnap, rubberBand, SPRING } from '../lib/sheet';
+import { isBodyDrag, nextStop, projectSnap, rubberBand, SPRING } from '../lib/sheet';
 import { GUTTER, useTheme } from '../theme';
 
 type Props = {
@@ -11,9 +11,9 @@ type Props = {
   stops: number[];
   index: number;
   onIndexChange: (i: number) => void;
-  /** 늘 위에 보이는 머리 — 여기를 끌거나 손잡이를 누른다 */
+  /** 늘 위에 보이는 머리 — 어느 높이에서나 끌 수 있고, 손잡이를 누를 수도 있다 */
   header: ReactNode;
-  /** 펼친 내용. 맨 위 높이에서만 스크롤된다 */
+  /** 펼친 내용. 맨 위 높이에서는 스크롤되고, 그 아래에서는 어디를 끌어도 시트가 움직인다 */
   children: ReactNode;
   /** 보이는 높이를 따라가는 값 — 화면이 뒤 지도를 어둡게 하는 데 쓴다 */
   value?: Animated.Value;
@@ -60,13 +60,13 @@ export function DragSheet({ stops, index, onIndexChange, header, children, value
     if (!top) scroll.current?.scrollTo({ y: 0, animated: !reduce });
   }, [top, reduce]);
 
-  const pan = useMemo(
-    () =>
+  const { pan, bodyPan } = useMemo(() => {
+    const create = (grab: (g: { dx: number; dy: number }) => boolean) =>
       PanResponder.create({
         onStartShouldSetPanResponder: () => false,
-        onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dy) > 4,
-        // 손잡이(Pressable)를 누른 채 끌어도 시트가 가져간다
-        onMoveShouldSetPanResponderCapture: (_e, g) => Math.abs(g.dy) > 4,
+        onMoveShouldSetPanResponder: (_e, g) => grab(g),
+        // 손잡이·버튼(Pressable)을 누른 채 끌어도 시트가 가져간다
+        onMoveShouldSetPanResponderCapture: (_e, g) => grab(g),
         onPanResponderGrant: () => {
           v.stopAnimation((x) => (start.current = x));
         },
@@ -82,9 +82,9 @@ export function DragSheet({ stops, index, onIndexChange, header, children, value
           onIndexChange(i);
         },
         onPanResponderTerminate: () => animateTo(stops[index] ?? 0),
-      }),
-    [v, min, max, stops, index, animateTo, onIndexChange],
-  );
+      });
+    return { pan: create((g) => Math.abs(g.dy) > 4), bodyPan: create((g) => !top && isBodyDrag(g)) };
+  }, [v, min, max, stops, index, top, animateTo, onIndexChange]);
 
   // 손잡이 누르기(끈 직후의 터치는 무시)
   const onHandle = () => {
@@ -115,14 +115,16 @@ export function DragSheet({ stops, index, onIndexChange, header, children, value
         </Pressable>
         {header}
       </View>
-      <ScrollView
-        ref={scroll}
-        scrollEnabled={top}
-        contentContainerStyle={[styles.body, { paddingBottom: 32 + OVERDRAW }]}
-        showsVerticalScrollIndicator={false}
-      >
-        {children}
-      </ScrollView>
+      <View {...bodyPan.panHandlers} style={styles.fill}>
+        <ScrollView
+          ref={scroll}
+          scrollEnabled={top}
+          contentContainerStyle={[styles.body, { paddingBottom: 32 + OVERDRAW }]}
+          showsVerticalScrollIndicator={false}
+        >
+          {children}
+        </ScrollView>
+      </View>
     </Animated.View>
   );
 }
@@ -133,6 +135,7 @@ const styles = StyleSheet.create({
   },
   grab: { alignSelf: 'center', paddingVertical: 10, paddingHorizontal: 20 },
   handle: { width: 40, height: 5, borderRadius: 3 },
+  fill: { flex: 1 },
   head: { paddingHorizontal: GUTTER },
   // 옆 여백은 내용 안쪽에 — 가로로 넘기는 사진이 시트 끝까지 보이게
   body: { paddingTop: 12, paddingHorizontal: GUTTER },

@@ -36,3 +36,10 @@ it('아이콘·시스템 스플래시의 바탕색과 크기는 움직이는 스
   expect(config.android.adaptiveIcon.backgroundColor).toBe(LOGO_BG);
   expect(splash).toMatchObject({ backgroundColor: LOGO_BG, imageWidth: SPLASH_LOGO });
 });
+
+it('사진 고르기 때문에 카메라·마이크·저장소 권한이 늘지 않는다', () => {
+  const config = load();
+  const picker = config.plugins.find((p: unknown) => Array.isArray(p) && p[0] === 'expo-image-picker')[1];
+  expect(picker).toMatchObject({ cameraPermission: false, microphonePermission: false });
+  expect(config.android.blockedPermissions).toEqual(expect.arrayContaining(['android.permission.READ_EXTERNAL_STORAGE', 'android.permission.WRITE_EXTERNAL_STORAGE']));
+});

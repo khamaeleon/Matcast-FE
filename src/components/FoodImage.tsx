@@ -29,15 +29,13 @@ type Props = {
   steam?: boolean;
   /** 안 보이는 동안 김을 멈춘다 */
   steamActive?: boolean;
-  /** 사진을 불러오지 못해 그림으로 바뀌었을 때 */
-  onPhotoError?: () => void;
 };
 
 /**
  * 가게의 음식: 어드민이 등록한 사진이 있으면 사진, 없거나 불러오지 못하면 우리 그림.
  * 접근성 이름도 '박가네 음식 사진' / '솥밥 그림' 으로 구분한다(그림을 가게 음식 사진으로 오해하지 않게).
  */
-export function FoodImage({ place, size, style, labeled = false, drop = false, steam = false, steamActive = true, onPhotoError }: Props) {
+export function FoodImage({ place, size, style, labeled = false, drop = false, steam = false, steamActive = true }: Props) {
   const t = useTheme();
   const uri = foodPhotoUri(place, size);
   // 실패한 주소를 기억한다 — 다른 가게로 바뀌거나 사진을 새로 등록하면 다시 시도
@@ -53,7 +51,7 @@ export function FoodImage({ place, size, style, labeled = false, drop = false, s
         : { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const })}
     >
       {photo ? (
-        <Image source={{ uri: photo }} onError={() => { setFailed(photo); onPhotoError?.(); }} resizeMode="cover" style={StyleSheet.absoluteFill} />
+        <Image source={{ uri: photo }} onError={() => setFailed(photo)} resizeMode="cover" style={StyleSheet.absoluteFill} />
       ) : (
         <Animated.View style={[size === 'large' ? styles.artLarge : styles.art, dropStyle]}>
           <FoodArt kind={kind} />

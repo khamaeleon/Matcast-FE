@@ -1,4 +1,4 @@
-import { nextStop, onPinTap, projectSnap, rubberBand } from '../src/lib/sheet';
+import { isBodyDrag, nextStop, onPinTap, projectSnap, rubberBand } from '../src/lib/sheet';
 
 const STOPS = [0, 400, 800]; // 숨김, 절반, 전체 (보이는 높이)
 
@@ -30,4 +30,15 @@ describe('핀 누르기', () => {
   it('처음 누르면 선택만', () => expect(onPinTap(null, 7)).toEqual({ selectedId: 7, expand: false }));
   it('다른 가게를 누르면 그 가게로 바꾸기만', () => expect(onPinTap(3, 7)).toEqual({ selectedId: 7, expand: false }));
   it('이미 고른 핀을 한 번 더 누르면 시트를 연다', () => expect(onPinTap(7, 7)).toEqual({ selectedId: 7, expand: true }));
+});
+
+describe('시트 내용을 끌기', () => {
+  it('위아래로 끌면 시트가 움직인다', () => {
+    expect(isBodyDrag({ dx: 3, dy: -20 })).toBe(true);
+    expect(isBodyDrag({ dx: -5, dy: 20 })).toBe(true);
+  });
+  it('살짝 떨린 누르기와 옆으로 넘기는 사진은 시트가 가져가지 않는다', () => {
+    expect(isBodyDrag({ dx: 0, dy: -4 })).toBe(false);
+    expect(isBodyDrag({ dx: 30, dy: -12 })).toBe(false);
+  });
 });

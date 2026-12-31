@@ -32,8 +32,8 @@ const LOCATE_LEVEL = 2;
 
 /**
  * 지도 탭: 위는 채널 바(검색 + 프로그램 알약), 아래는 가까운 가게 카드 넘기기.
- * - 카드를 넘기면 가운데 가게가 선택되고 지도가 그 가게로 옮겨 간다. 핀을 누르면 그 카드로 넘어간다.
- * - 카드를 누르거나 고른 핀을 한 번 더 누르면 가게 상세 시트가 올라온다(끌어내리면 닫힘).
+ * - 카드를 넘기는 것은 둘러보기만 — 지도와 고른 핀은 그대로다. 핀을 누르면 그 카드로 넘어간다.
+ * - 카드를 누르면 지도가 그 가게로 옮겨 간다. 카드를 누르거나 고른 핀을 한 번 더 누르면 가게 상세 시트가 올라온다(끌어내리면 닫힘).
  * - 카드는 기준점(내 위치, 카드 밖의 가게를 고르면 그 가게)에서 가까운 순.
  */
 export default function MapScreen() {
@@ -50,6 +50,8 @@ export default function MapScreen() {
   const [query, setQuery] = useState('');
   const [programId, setProgramId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  /** 가게를 고를 때마다 1씩 — 같은 가게를 다시 골라도 카드가 그 가게로 돌아가게 */
+  const [pick, setPick] = useState(0);
   /** 상세 시트 높이: 0 닫힘(카드가 보임) · 1 절반 · 2 전체 */
   const [sheet, setSheet] = useState(0);
   const sheetY = useRef(new Animated.Value(0)).current;
@@ -77,6 +79,7 @@ export default function MapScreen() {
   // 카드 밖의 가게를 고르면(핀·목록) 그 가게를 기준으로 카드를 다시 모은다 — 고른 가게가 첫 카드가 된다
   const select = useCallback((p: Place) => {
     setSelectedId(p.id);
+    setPick((n) => n + 1);
     if (!cards.some((c) => c.id === p.id)) setAnchor({ lat: p.lat, lng: p.lng });
   }, [cards]);
 
@@ -198,17 +201,12 @@ export default function MapScreen() {
     setSheet(1);
   }, [places, select, ready]);
 
-  // 카드를 넘기면: 그 가게를 고르고 지도를 옮긴다(확대 수준은 그대로)
-  const onSwipe = useCallback((p: Place) => {
-    setSelectedId(p.id);
-    if (ready) map.current?.run('panTo', p.lat, p.lng);
-  }, [ready]);
-  // 카드를 누르면: 고르고 옮긴 뒤 상세 시트를 연다
+  // 카드를 누르면: 고르고 지도를 옮긴 뒤(확대 수준은 그대로) 상세 시트를 연다
   const onOpen = useCallback((p: Place) => {
-    if (zoomAfterSearch(p)) setSelectedId(p.id);
-    else onSwipe(p);
+    select(p);
+    if (!zoomAfterSearch(p) && ready) map.current?.run('panTo', p.lat, p.lng);
     setSheet(1);
-  }, [onSwipe, zoomAfterSearch]);
+  }, [select, ready, zoomAfterSearch]);
 
   const selected = visible.find((p) => p.id === selectedId) ?? null;
   const dist = (p: { lat: number; lng: number }) => (me ? formatDistance(distanceMeters(me, p)) : null);
@@ -303,7 +301,7 @@ export default function MapScreen() {
 
       {cards.length ? (
         <View style={styles.cards}>
-          <PlaceCarousel places={cards} selectedId={selectedId} distanceOf={dist} onSelect={onSwipe} onOpen={onOpen} />
+          <PlaceCarousel places={cards} selectedId={selectedId} pick={pick} distanceOf={dist} onOpen={onOpen} />
         </View>
       ) : loadingPlaces && (ready || mapError) ? <View style={styles.cards} pointerEvents="none"><CarouselSkeleton /></View> : null}
 

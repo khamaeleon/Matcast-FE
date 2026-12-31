@@ -11,11 +11,9 @@ import { useSavedStore } from '../store/saved';
 import { cardShadow, display, font, GUTTER, radius, tight, useTheme } from '../theme';
 import { DetailAdSlot } from './AdSlot';
 import { BroadcastPill } from './BroadcastPill';
-import { FoodImage } from './FoodImage';
 import { Icon, type IconName } from './Icon';
 import { IconAction } from './IconAction';
-import { PhotoSkeleton } from './Skeleton';
-import { PhotoStrip } from './PhotoStrip';
+import { PlaceHero } from './PlaceHero';
 import { ProgramIcon } from './ProgramIcon';
 import { Reviews } from './Reviews';
 import { Stamp } from './Stamp';
@@ -48,7 +46,6 @@ export function PlaceDetail({ place, sheet = false, active = true, showAd = true
   const kakaoUrl = kakaoPlaceUrl(place);
   const share = () => Share.share({ message: [place.name, place.address, kakaoUrl].filter(Boolean).join('\n') }).catch(() => {});
   const [extra, setExtra] = useState<PlaceDetails | null>(null);
-  const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
     getPlaceDetails(place.id).then((d) => { if (alive) setExtra(d); });
@@ -56,12 +53,11 @@ export function PlaceDetail({ place, sheet = false, active = true, showAd = true
       alive = false;
     };
   }, [place.id]);
-  const { photos, openingHours } = extra ?? EMPTY_DETAILS;
-  const credit = place.foodPhoto && place.foodPhoto.url !== failedPhoto ? place.foodPhoto.credit : null;
+  const { openingHours } = extra ?? EMPTY_DETAILS;
 
   const hero = (
     <View>
-      <FoodImage place={place} size="large" labeled steam steamActive={active} onPhotoError={() => setFailedPhoto(place.foodPhoto?.url ?? null)} style={sheet ? styles.heroSheet : styles.hero} />
+      <PlaceHero place={place} photos={extra?.photos ?? null} sheet={sheet} active={active} />
       <View style={[styles.stamp, sheet ? styles.stampSheet : styles.stampScreen]} pointerEvents="none"><Stamp on={isVisited} size={sheet ? 78 : 96} /></View>
     </View>
   );
@@ -70,7 +66,6 @@ export function PlaceDetail({ place, sheet = false, active = true, showAd = true
     <View>
       {hero}
       <View style={[styles.body, sheet ? styles.bodySheet : [styles.bodyScreen, { backgroundColor: t.bg }]]}>
-        {credit ? <Text style={[styles.credit, { color: t.sub }]}>{credit}</Text> : null}
         {sheet ? null : <PlaceHeader place={place} distance={me ? formatDistance(distanceMeters(me, place)) : null} />}
 
         <View style={styles.actions}>
@@ -114,10 +109,6 @@ export function PlaceDetail({ place, sheet = false, active = true, showAd = true
             );
           })}
         </Section>
-
-        {!extra || photos.length ? (
-          <Section title="가게 사진">{extra ? <PhotoStrip photos={photos} /> : <PhotoSkeleton />}</Section>
-        ) : null}
 
         {adOn ? <Reviews place={place} /> : null}
       </View>
@@ -165,8 +156,6 @@ function InfoRow({ icon, text, onPress }: { icon: IconName; text: string | null 
 }
 
 const styles = StyleSheet.create({
-  hero: { height: 300, paddingBottom: 28 },
-  heroSheet: { height: 124, borderRadius: radius.card },
   stamp: { position: 'absolute' },
   stampScreen: { right: 20, bottom: 40 },
   stampSheet: { right: 14, top: 23 },
@@ -174,7 +163,6 @@ const styles = StyleSheet.create({
   // 둥근 본문이 대표 이미지 위로 겹친다
   bodyScreen: { marginTop: -28, borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingHorizontal: GUTTER, paddingTop: 24 },
   bodySheet: { paddingTop: 12 },
-  credit: { fontSize: font.tiny + 1 },
   header: { gap: 5, alignItems: 'flex-start' },
   name: { ...display, fontSize: 31, lineHeight: 38 },
   nameSheet: { ...display, fontSize: 25, lineHeight: 31 },

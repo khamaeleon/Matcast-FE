@@ -19,6 +19,9 @@ export const fallbackDirectionsUrl = (p: Place) => `geo:${p.lat},${p.lng}?q=${en
 export const directionsUrl = (p: Place) =>
   p.kakaoPlaceId ? `kakaomap://place?id=${p.kakaoPlaceId}` : fallbackDirectionsUrl(p);
 
+/** 웹 페이지를 휴대폰 브라우저로 연다 */
+export const openWeb = (url: string) => Linking.openURL(url).catch(() => {});
+
 /** 카카오맵 장소 페이지로, 카카오맵이 없으면 기기 기본 지도로 */
 export async function openDirections(p: Place) {
   try {

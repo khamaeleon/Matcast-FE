@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { useSessionStore } from '../src/store/session';
 import { useTheme } from '../src/theme';
 
-/** 카카오 로그인에서 돌아오는 주소(matcast://auth?code=…). 로그인을 마치고 보던 화면으로 바로 돌아간다 */
+/** 카카오·구글 로그인에서 돌아오는 주소(matcast://auth?code=…). 로그인을 마치고 보던 화면으로 바로 돌아간다 */
 export default function AuthReturn() {
   const t = useTheme();
   const { code } = useLocalSearchParams<{ code?: string }>();

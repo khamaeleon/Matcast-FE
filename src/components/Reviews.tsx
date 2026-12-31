@@ -10,12 +10,13 @@ import { useReviewsStore } from '../store/reviews';
 import { canLogin, useSessionStore } from '../store/session';
 import { cardShadow, display, font, radius, tight, useTheme } from '../theme';
 import { LoginButton } from './LoginButton';
+import { ReviewPhotos } from './ReviewPhotos';
 
 const REASONS: [ReportReason, string][] = [['spam', '광고·도배'], ['abuse', '욕설·비방'], ['privacy', '개인정보'], ['other', '기타']];
 const message = (e: unknown) => (e instanceof Error ? e.message : '잠시 뒤 다시 시도해 주세요');
 
 /**
- * 가게 후기. 로그인 전에는 개수와 흐린 글 2개, 로그인 버튼만 보인다.
+ * 가게 후기. 로그인 전에는 개수와 흐린 글 2개, 그 위의 로그인하기 버튼만 보인다.
  * 흐린 글은 서버가 준 뜻 없는 글자라 실제 후기는 기기에 오지 않는다.
  */
 export function Reviews({ place }: { place: Place }) {
@@ -62,7 +63,7 @@ export function Reviews({ place }: { place: Place }) {
   };
   const write = (review: Review | null) => {
     useReviewsStore.getState().edit(review);
-    router.push({ pathname: '/review', params: { placeId: String(place.id) } });
+    router.push({ pathname: '/review', params: { placeId: String(place.id), reward: page && !page.locked ? page.reward : undefined } });
   };
 
   return (
@@ -71,10 +72,14 @@ export function Reviews({ place }: { place: Place }) {
         <Text accessibilityRole="header" style={[styles.h2, { color: t.text }]}>후기{page?.count ? ` ${page.count.toLocaleString()}` : ''}</Text>
         {page && !page.locked ? (
           <Pressable onPress={() => write(null)} accessibilityRole="button" style={[styles.write, cardShadow(t, 3), { backgroundColor: t.brand }]}>
-            <Text style={[styles.writeText, { color: t.onBrand }]}>후기 쓰기</Text>
+            <Text style={[styles.writeText, { color: t.onBrand }]}>{page.reward === 'all' ? '후기 쓰고 포인트 받기' : '후기 쓰기'}</Text>
           </Pressable>
         ) : null}
       </View>
+
+      {page && !page.locked && (page.reward === 'all' || page.reward === 'photo') ? (
+        <Text style={[styles.sub, styles.reward, { color: t.accent }]}>{page.reward === 'all' ? '사진도 함께 올리면 포인트를 더 드려요' : '내 후기에 사진을 더하면 포인트를 더 드려요'}</Text>
+      ) : null}
 
       {failed && !page ? (
         <View style={[styles.note, { backgroundColor: t.soft }]}>
@@ -92,12 +97,24 @@ export function Reviews({ place }: { place: Place }) {
   );
 }
 
-/** 로그인 전: 흐린 글 + 로그인 유도 */
+/** 로그인 전: 흐린 글 위에 로그인하기 버튼. 후기가 없으면 한 줄 안내와 버튼 */
 function Locked({ page }: { page: Extract<ReviewPage, { locked: true }> }) {
   const t = useTheme();
-  const usable = canLogin && page.loginReady;
+  const usable = useSessionStore((s) => s.logins.length > 0) && canLogin;
+  // 앱을 켤 때 확인하지 못했으면 다시 묻는다
+  useEffect(() => { useSessionStore.getState().checkLogins(); }, []);
+  const action = usable ? <LoginButton compact />
+    : <Text style={[styles.sub, styles.soon, { color: t.sub, backgroundColor: t.soft }]}>{canLogin ? '로그인을 준비하고 있어요' : '맛캐스트 앱에서 로그인해 주세요'}</Text>;
+  if (!page.previews.length) {
+    return (
+      <View style={[styles.empty, { backgroundColor: t.soft }]}>
+        <Text style={[styles.sub, { color: t.sub }]}>아직 후기가 없어요</Text>
+        {action}
+      </View>
+    );
+  }
   return (
-    <>
+    <View>
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.previews}>
         {page.previews.map((text, i) => (
           <View key={i} style={[styles.card, cardShadow(t), { backgroundColor: t.card }]}>
@@ -107,14 +124,8 @@ function Locked({ page }: { page: Extract<ReviewPage, { locked: true }> }) {
           </View>
         ))}
       </View>
-      <View style={[styles.lock, { backgroundColor: t.brandSoft }]}>
-        <Text style={[styles.lockTitle, { color: t.text }]}>{page.count ? `후기 ${page.count.toLocaleString()}개는 로그인하면 볼 수 있어요` : '첫 후기를 남겨 주세요'}</Text>
-        <Text style={[styles.sub, styles.centerText, { color: t.sub }]}>
-          {usable ? '로그인하고 쓴 후기는 포인트 적립 대상이 돼요.\n포인트는 준비가 끝나면 드려요' : canLogin ? '로그인을 준비하고 있어요' : '맛캐스트 앱에서 로그인해 주세요'}
-        </Text>
-        {usable ? <LoginButton /> : null}
-      </View>
-    </>
+      <View pointerEvents="box-none" style={styles.over}>{action}</View>
+    </View>
   );
 }
 
@@ -150,6 +161,7 @@ function Item({ review: r, onEdit }: { review: Review; onEdit: () => void }) {
         <Text style={[styles.time, { color: t.sub }]}>{ago(r.createdAt)}{r.edited ? ', 고침' : ''}</Text>
       </View>
       <Text style={[styles.body, { color: t.text }]}>{r.body}</Text>
+      {r.photos?.length ? <ReviewPhotos photos={r.photos} /> : null}
       <View style={styles.actions}>
         {r.mine ? <><TextButton label="고치기" onPress={onEdit} /><TextButton label="지우기" onPress={remove} /></>
           : menu ? (
@@ -180,15 +192,16 @@ const styles = StyleSheet.create({
   h2: { ...display, fontSize: 21 },
   write: { minHeight: 40, borderRadius: radius.pill, paddingHorizontal: 16, justifyContent: 'center' },
   writeText: { fontSize: font.small + 1, fontWeight: '800' },
+  reward: { fontWeight: '700', marginTop: -4 },
   wait: { height: 96, borderRadius: radius.card },
   note: { borderRadius: radius.button, padding: 16, gap: 4, overflow: 'hidden' },
   sub: { fontSize: font.small, lineHeight: 20 },
   previews: { gap: 11 },
   card: { borderRadius: radius.card, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14, gap: 6 },
   blur: { textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 14 },
-  lock: { borderRadius: radius.card, padding: 18, gap: 10, alignItems: 'center' },
-  lockTitle: { ...display, fontSize: 19, textAlign: 'center' },
-  centerText: { textAlign: 'center' },
+  over: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  soon: { borderRadius: radius.pill, paddingHorizontal: 16, paddingVertical: 9, overflow: 'hidden' },
+  empty: { borderRadius: radius.card, padding: 18, gap: 12, alignItems: 'center' },
   itemHead: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   name: { fontSize: font.body, fontWeight: '800', letterSpacing: tight.body, flexShrink: 1 },
   time: { fontSize: font.small - 1 },

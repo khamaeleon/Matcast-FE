@@ -4,6 +4,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
+import { PRIVACY_URL } from '../../src/api/client';
 import type { Place } from '../../src/api/places';
 import { EMPTY_BOWL } from '../../src/art/food';
 import { AccountRows, LogoutButton } from '../../src/components/Account';
@@ -18,6 +19,7 @@ import { ScreenSkeleton } from '../../src/components/Skeleton';
 import { SettingRow } from '../../src/components/SettingRow';
 import { ScreenTitle } from '../../src/components/ScreenTitle';
 import { distanceMeters, formatDistance } from '../../src/lib/geo';
+import { openWeb } from '../../src/lib/links';
 import { useLocationStore } from '../../src/store/location';
 import { usePlacesStore } from '../../src/store/places';
 import { useSavedStore } from '../../src/store/saved';
@@ -83,6 +85,7 @@ export default function MyScreen() {
         </SettingRow>}
         <Pressable onPress={onPermission} accessibilityRole="button"><SettingRow label="위치 권한" value={PERMISSION_TEXT[permission]} line /></Pressable>
         <SettingRow label="앱 버전" value={Constants.expoConfig?.version ?? '-'} line />
+        <Pressable onPress={() => openWeb(PRIVACY_URL)} accessibilityRole="link"><SettingRow label="개인정보처리방침" value="보기" line /></Pressable>
         <AccountRows />
       </Card>
       <LogoutButton />

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import type { Place } from '../api/places';
 import { broadcastPill, placeLine } from '../lib/carousel';
@@ -16,42 +16,34 @@ const SIDE = GUTTER;
 type Props = {
   places: Place[];
   selectedId: number | null;
+  /** 핀·목록·검색에서 가게를 고를 때마다 바뀌는 번호 — 바뀌면 고른 가게의 카드로 넘긴다 */
+  pick: number;
   distanceOf: (p: Place) => string | null;
-  /** 카드를 넘겨 다른 가게가 가운데 왔을 때 */
-  onSelect: (p: Place) => void;
   /** 카드를 눌렀을 때 — 가게 상세를 연다 */
   onOpen: (p: Place) => void;
 };
 
 /**
  * 지도 아래 가게 카드: 왼쪽에 음식 사진/그림, 오른쪽에 방송 배지·이름·지역과 메뉴·거리.
- * 옆으로 넘기면 가운데 온 가게가 선택되고 지도가 따라가며, 핀을 고르면 그 카드로 넘어간다.
+ * 옆으로 넘기는 것은 둘러보기만(지도는 그대로), 누르면 그 가게로 간다. 핀을 고르면 그 카드로 넘어간다.
  */
-export function PlaceCarousel({ places, selectedId, distanceOf, onSelect, onOpen }: Props) {
+export function PlaceCarousel({ places, selectedId, pick, distanceOf, onOpen }: Props) {
   const t = useTheme();
   const { width } = useWindowDimensions();
   const cardW = width - SIDE * 2 - 28; // 다음 카드가 오른쪽에 살짝 보이게
   const step = cardW + GAP;
   const list = useRef<FlatList<Place>>(null);
-  const shown = useRef<number | null>(null);
+  const shownPick = useRef(pick);
   const reduce = useReduceMotion();
 
-  // 핀·목록에서 가게를 고르면 그 카드로 넘긴다(넘겨서 고른 경우는 이미 그 자리)
+  // 핀·목록에서 가게를 고르면 그 카드로 한 번 넘긴다(그 뒤 사용자가 넘겨 둔 자리는 되돌리지 않는다)
   useEffect(() => {
-    if (selectedId === null || selectedId === shown.current) return;
+    if (pick === shownPick.current) return;
     const i = places.findIndex((p) => p.id === selectedId);
     if (i < 0) return;
-    shown.current = selectedId;
+    shownPick.current = pick;
     list.current?.scrollToOffset({ offset: i * step, animated: !reduce });
-  }, [selectedId, places, step, reduce]);
-
-  const onEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const i = Math.round(e.nativeEvent.contentOffset.x / step);
-    const p = places[Math.min(Math.max(i, 0), places.length - 1)];
-    if (!p || p.id === selectedId) return;
-    shown.current = p.id;
-    onSelect(p);
-  };
+  }, [pick, selectedId, places, step, reduce]);
 
   return (
     <FlatList
@@ -64,7 +56,6 @@ export function PlaceCarousel({ places, selectedId, distanceOf, onSelect, onOpen
       decelerationRate="fast"
       contentContainerStyle={styles.row}
       getItemLayout={(_d, i) => ({ length: step, offset: step * i, index: i })}
-      onMomentumScrollEnd={onEnd}
       style={styles.list}
       renderItem={({ item: p, index }) => {
         const on = p.id === selectedId;
