@@ -5,6 +5,7 @@ import { Animated, Image, Pressable, StyleSheet, Text, View, type ViewStyle } fr
 import { SplashShowing } from '../src/components/AnimatedSplash';
 import { FoodArt } from '../src/components/FoodImage';
 import { Icon } from '../src/components/Icon';
+import { LoginButton } from '../src/components/LoginButton';
 import { ProgramIcon } from '../src/components/ProgramIcon';
 import { Steam } from '../src/components/Steam';
 import { useRise } from '../src/lib/motion';
@@ -12,6 +13,7 @@ import { playSimmer } from '../src/lib/sounds';
 import { useIntroStore } from '../src/store/intro';
 import { useLocationStore } from '../src/store/location';
 import { usePlacesStore } from '../src/store/places';
+import { useSessionStore } from '../src/store/session';
 import { cardShadow, display, font, radius, tight, useTheme } from '../src/theme';
 
 /** 그릇 둘레에 놓는 프로그램 아이콘(장식) — 차례로 떠오른다 */
@@ -22,7 +24,7 @@ const DECO: { id: string; size: number; at: ViewStyle }[] = [
   { id: 'three_kings', size: 50, at: { right: '6%', bottom: '14%' } },
 ];
 
-/** 첫 실행 소개 화면(한 번만). 시작하기 → 위치 권한 → 지도 */
+/** 첫 실행 소개 화면(한 번만). 카카오로 시작하기 / 로그인 없이 시작하기 → 위치 권한 → 지도. 로그인했거나 서버에 로그인이 없으면 시작하기 하나 */
 export default function IntroScreen() {
   const t = useTheme();
   const count = usePlacesStore((s) => s.places.length);
@@ -30,6 +32,7 @@ export default function IntroScreen() {
   const splash = useContext(SplashShowing);
   // 스플래시가 걷히면 보글보글, 이 화면을 떠나면 멈춘다
   useEffect(() => (splash ? undefined : playSimmer()), [splash]);
+  const canPick = useSessionStore((s) => s.ready && !s.token);
   const start = async () => {
     await useIntroStore.getState().finish();
     useLocationStore.getState().locate();
@@ -58,11 +61,20 @@ export default function IntroScreen() {
         </Animated.View>
         {DECO.map((d, i) => <Deco key={d.id} {...d} order={i + 1} />)}
       </View>
-      <View style={{ gap: 14 }}>
-        <Pressable onPress={start} accessibilityRole="button" style={[styles.cta, cardShadow(t), { backgroundColor: t.brand }]}>
-          <Text style={[styles.ctaText, { color: t.onBrand }]}>시작하기</Text>
-          <Icon name="arrow" size={20} color={t.onBrand} />
-        </Pressable>
+      <View style={{ gap: 12 }}>
+        {canPick ? (
+          <>
+            <LoginButton label="카카오로 시작하기" onDone={start} />
+            <Pressable onPress={start} accessibilityRole="button" style={[styles.guest, cardShadow(t, 3), { backgroundColor: t.card }]}>
+              <Text style={[styles.guestText, { color: t.text }]}>로그인 없이 시작하기</Text>
+            </Pressable>
+          </>
+        ) : (
+          <Pressable onPress={start} accessibilityRole="button" style={[styles.cta, cardShadow(t), { backgroundColor: t.brand }]}>
+            <Text style={[styles.ctaText, { color: t.onBrand }]}>시작하기</Text>
+            <Icon name="arrow" size={20} color={t.onBrand} />
+          </Pressable>
+        )}
         <Text style={[styles.note, { color: t.sub }]}>위치는 근처 가게를 찾을 때만 써요</Text>
       </View>
     </View>
@@ -93,5 +105,7 @@ const styles = StyleSheet.create({
   deco: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   cta: { height: 58, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   ctaText: { fontSize: font.h2, fontWeight: '900', letterSpacing: tight.h2 },
+  guest: { minHeight: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  guestText: { fontSize: 16, fontWeight: '700', letterSpacing: tight.body },
   note: { textAlign: 'center', fontSize: font.small, fontWeight: '600' },
 });

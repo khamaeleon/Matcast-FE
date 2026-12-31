@@ -6,6 +6,8 @@ import { SvgXml } from 'react-native-svg';
 
 import type { Place } from '../../src/api/places';
 import { EMPTY_BOWL } from '../../src/art/food';
+import { Account } from '../../src/components/Account';
+import { AccountBadge } from '../../src/components/AccountBadge';
 import { Chip } from '../../src/components/Chip';
 import { EmptyBowl } from '../../src/components/EmptyBowl';
 import { TAB_BAR_HEIGHT } from '../../src/components/FloatingTabBar';
@@ -18,6 +20,7 @@ import { distanceMeters, formatDistance } from '../../src/lib/geo';
 import { useLocationStore } from '../../src/store/location';
 import { usePlacesStore } from '../../src/store/places';
 import { useSavedStore } from '../../src/store/saved';
+import { useSessionStore } from '../../src/store/session';
 import { useSoundStore } from '../../src/store/sound';
 import { THEME_MODES, useThemeStore, type ThemeMode } from '../../src/store/theme';
 import { cardShadow, display, font, GUTTER, radius, tight, useTheme } from '../../src/theme';
@@ -32,6 +35,7 @@ export default function MyScreen() {
   const { saved, visited, hydrated } = useSavedStore();
   const { mode, setMode } = useThemeStore();
   const { on: sound, setOn: setSound } = useSoundStore();
+  const loggedIn = useSessionStore((s) => !!s.token);
   const [tab, setTab] = useState<'saved' | 'visited'>('saved');
   const ids = tab === 'saved' ? saved : visited;
   const list = useMemo(() => places.filter((p) => ids.includes(p.id)), [ids, places]);
@@ -44,7 +48,10 @@ export default function MyScreen() {
 
   return (
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={styles.content}>
-      <ScreenTitle sub="저장한 가게와 다녀온 가게">내 맛집</ScreenTitle>
+      <View style={styles.head}>
+        <ScreenTitle sub="저장한 가게와 다녀온 가게">내 맛집</ScreenTitle>
+        <AccountBadge />
+      </View>
 
       <View style={styles.tiles}>
         <Tile title="가고 싶은 곳" icon={tab === 'saved' ? 'save' : 'save_off'} count={saved.length} place={latest(saved)} on={tab === 'saved'} onPress={() => setTab('saved')} />
@@ -61,6 +68,13 @@ export default function MyScreen() {
             <EmptyBowl title="아직 다녀온 가게가 없어요" sub={'가게 상세에서 ‘가봤어요’ 도장을 찍으면\n여기에 모여요'} action={{ label: '맛집 둘러보기', onPress: () => router.navigate('/list') }} />
           )}
       </Card>
+
+      {loggedIn ? (
+        <>
+          <Text accessibilityRole="header" style={[styles.section, { color: t.text }]}>후기와 포인트</Text>
+          <Card><Account /></Card>
+        </>
+      ) : null}
 
       <Text accessibilityRole="header" style={[styles.section, { color: t.text }]}>설정</Text>
       <Card>
@@ -79,7 +93,6 @@ export default function MyScreen() {
           </View>
         </Row>}
         <Pressable onPress={onPermission} accessibilityRole="button"><Row label="위치 권한" value={PERMISSION_TEXT[permission]} line /></Pressable>
-        <Row label="가게 댓글" value="준비 중" line />
         <Row label="앱 버전" value={Constants.expoConfig?.version ?? '-'} line />
       </Card>
     </ScrollView>
@@ -124,6 +137,7 @@ function Row({ label, value, line, children }: { label: string; value?: string; 
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: GUTTER, paddingTop: 20, paddingBottom: 32 + TAB_BAR_HEIGHT, gap: 16 },
+  head: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
   tiles: { flexDirection: 'row', gap: 12 },
   tile: { flex: 1, borderRadius: radius.card, padding: 7, borderWidth: 3 },
   tileArt: { height: 92, borderRadius: radius.button },

@@ -17,6 +17,7 @@ import { IconAction } from './IconAction';
 import { PhotoSkeleton } from './Skeleton';
 import { PhotoStrip } from './PhotoStrip';
 import { ProgramIcon } from './ProgramIcon';
+import { Reviews } from './Reviews';
 import { Stamp } from './Stamp';
 
 const open = (url: string) => Linking.openURL(url).catch(() => {});
@@ -27,7 +28,7 @@ type Props = {
   sheet?: boolean;
   /** 지금 보이는지 — 닫힌 시트에서는 김을 멈춘다 */
   active?: boolean;
-  /** 광고를 불러도 되는지 — 지도 시트는 끝까지 올렸을 때만(카드만 넘길 때 보이지 않는 광고를 요청하지 않게) */
+  /** 광고·후기를 불러도 되는지 — 지도 시트는 끝까지 올렸을 때만(카드만 넘길 때 보이지 않는 것을 요청하지 않게) */
   showAd?: boolean;
 };
 
@@ -118,9 +119,7 @@ export function PlaceDetail({ place, sheet = false, active = true, showAd = true
           <Section title="가게 사진">{extra ? <PhotoStrip photos={photos} /> : <PhotoSkeleton />}</Section>
         ) : null}
 
-        <Section title="댓글">
-          <Text style={[styles.comment, { color: t.sub, backgroundColor: t.soft }]}>다녀온 후기를 남길 수 있게 준비하고 있어요</Text>
-        </Section>
+        {adOn ? <Reviews place={place} /> : null}
       </View>
     </View>
   );
@@ -195,5 +194,4 @@ const styles = StyleSheet.create({
   plate: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   epText: { flex: 1, gap: 2 },
   epTitle: { fontSize: font.body, fontWeight: '800', letterSpacing: tight.body },
-  comment: { fontSize: font.small, borderRadius: radius.button, padding: 16, overflow: 'hidden' },
 });

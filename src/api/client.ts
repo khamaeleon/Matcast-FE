@@ -15,15 +15,29 @@ export const isApiConfigured = API_URL !== '';
 
 const TIMEOUT_MS = 8000;
 
-export class ApiError extends Error {}
+export class ApiError extends Error {
+  /** HTTP 상태(연결하지 못했으면 0) */
+  constructor(message: string, readonly status = 0) { super(message); }
+}
 
-export async function apiGet<T>(path: string): Promise<T> {
+export const apiGet = <T>(path: string, token?: string | null) => request<T>('GET', path, { token });
+
+/** 서버가 준 이유(error)를 그대로 메시지로 쓴다 */
+export async function request<T>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, { token, body }: { token?: string | null; body?: object } = {}): Promise<T> {
   if (!isApiConfigured) throw new ApiError('서버 주소가 설정되지 않았어요');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const res = await fetch(`${API_URL}${path}`, { signal: controller.signal });
-    if (!res.ok) throw new ApiError(`서버 오류 (HTTP ${res.status})`);
+    const res = await fetch(`${API_URL}${path}`, {
+      method,
+      signal: controller.signal,
+      headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body ? { 'content-type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (!res.ok) {
+      const { error } = (await res.json().catch(() => ({}))) as { error?: unknown };
+      throw new ApiError(typeof error === 'string' && res.status < 500 ? error : `서버 오류 (HTTP ${res.status})`, res.status);
+    }
     return (await res.json()) as T;
   } catch (e) {
     if (e instanceof ApiError) throw e;

@@ -15,7 +15,7 @@ const ADMOB_ANDROID_APP_ID = 'ca-app-pub-9915958496688455~4130073695';
 const config: ExpoConfig = {
   name: '맛캐스트',
   slug: 'matcast',
-  version: '1.0.5',
+  version: '1.0.6',
   scheme: 'matcast',
   orientation: 'portrait',
   userInterfaceStyle: 'automatic', // 앱 색은 MY 탭의 화이트·다크 설정을 따른다
@@ -28,7 +28,7 @@ const config: ExpoConfig = {
   },
   android: {
     package: 'com.khamaeleon.matcast',
-    versionCode: 12,
+    versionCode: 13,
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-icon.png',
       monochromeImage: './assets/monochrome-icon.png',
@@ -45,6 +45,8 @@ const config: ExpoConfig = {
     ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 180, backgroundColor: '#FFC93C' }],
     // 스플래시 소리만 낸다 — 마이크·백그라운드 재생 권한은 넣지 않는다
     ['expo-audio', { microphonePermission: false, recordAudioAndroid: false, enableBackgroundPlayback: false }],
+    // 로그인 토큰 보관. 얼굴 인식은 쓰지 않는다
+    ['expo-secure-store', { faceIDPermission: false }],
     ['expo-location', { locationWhenInUsePermission: '근처 맛집을 보여주려고 위치를 사용해요' }],
     // iOS 는 광고를 끄지만(src/ads/config.ts) 앱 ID 가 없으면 앱이 꺼져서 구글 테스트 앱 ID 를 둔다
     ['react-native-google-mobile-ads', { androidAppId: ADMOB_ANDROID_APP_ID, iosAppId: 'ca-app-pub-3940256099942544~1458002511' }],

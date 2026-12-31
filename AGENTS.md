@@ -23,8 +23,10 @@ npm run apk -- 1.0.12          # (Mac) 버전 맞춤 → 릴리스 APK → dist/
 - `app/(tabs)/` 하단 탭: `index`(지도) · `list`(목록, 20곳씩 페이징) · `programs`(프로그램 카드 → 회차 → 가게) · `my`(가고 싶은 곳·가봤어요·설정)
 - 하단 탭 바(`src/components/FloatingTabBar.tsx`)는 화면 아래에 붙고 위 모서리만 둥글다. 화면 위에 떠 있으므로 **각 탭 화면은 아래에 `TAB_BAR_HEIGHT` 여백**을 둔다. 지도 탭에서 상세 시트가 열리면 탭 바가 내려가 숨는다(화면이 `tabBarStyle: { display: 'none' }` 를 주면 `FloatingTabBarHost` 가 숨김). 지도 탭은 카드·시트를 탭 바 위 영역(`areaH`)에서 계산한다.
 - `app/place/[id].tsx` 가게 상세. 내용은 `src/components/PlaceDetail.tsx` 로, 지도 탭의 끌어올리는 시트(`DragSheet`)도 같은 내용을 쓴다
-- `app/intro.tsx` 첫 실행 소개 화면(한 번만, `src/store/intro`). 위치 권한은 여기서 '시작하기'를 누른 뒤에 묻는다
+- `app/intro.tsx` 첫 실행 소개 화면(한 번만, `src/store/intro`). '카카오로 시작하기'·'로그인 없이 시작하기' 두 버튼, 서버에 로그인이 꺼져 있거나 이미 로그인했으면 '시작하기' 하나. 위치 권한은 버튼을 누른 뒤에 묻는다
 - 상태: `src/store/places`(서버 데이터+캐시 — 안드로이드는 한 줄 2MB 까지만 읽어 `src/lib/placesCache.ts` 가 나눠 저장) · `location`(내 위치·권한) · `saved`(저장·가봤어요, 기기에만) · `theme`(화이트·다크) · `intro`(소개 화면 봤는지)
+- 후기: 상세의 `src/components/Reviews.tsx`(로그인 전 흐린 글 2개 + 카카오 로그인, 뒤에는 목록), 쓰기 `app/review.tsx`, 닉네임 `app/nickname.tsx`(글 쓰는 화면은 시트·탭 안에 넣지 않고 `FormScreen` 으로 따로 — 키보드에 가려진다), MY 탭 오른쪽 위 `AccountBadge`(로그인하기 → `LoginPopup`, 로그인하면 계정명·포인트)와 아래 `Account.tsx`(로그인한 사람만). 로그인 상태는 `src/store/session.ts`(토큰은 `expo-secure-store`), 웹은 로그인 없음. `app/auth.tsx` 는 카카오에서 돌아오는 주소(`matcast://auth`). 로그인을 쓸 수 있는지는 `GET /config` 의 `login`. 포인트는 서버 `/me` 의 `points` 를 그대로 보여 주고(지금은 늘 0), 후기 하나에 몇 포인트인지는 쓰지 않는다
+- 흐린 글은 거의 투명한 글자 + `textShadow`. 글자색을 `transparent` 로 하면 안드로이드가 검은 글자로 그린다
 - API 호출은 `src/api/`, 거리·필터·회차·링크 등 순수 로직은 `src/lib/`(테스트는 `__tests__/`)
 
 ## 디자인

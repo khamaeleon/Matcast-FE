@@ -9,6 +9,7 @@ import { AnimatedSplash, SplashShowing } from '../src/components/AnimatedSplash'
 import { useAdsStore } from '../src/store/ads';
 import { useLocationStore } from '../src/store/location';
 import { usePlacesStore } from '../src/store/places';
+import { useSessionStore } from '../src/store/session';
 import { useSavedStore } from '../src/store/saved';
 import { useSoundStore } from '../src/store/sound';
 import { useIntroStore } from '../src/store/intro';
@@ -46,6 +47,7 @@ export default function RootLayout() {
     usePlacesStore.getState().load();
     useAdsStore.getState().load();
     useSavedStore.getState().hydrate();
+    useSessionStore.getState().hydrate();
     useThemeStore.getState().hydrate();
     useSoundStore.getState().hydrate();
     useIntroStore.getState().hydrate().then(() => {
@@ -62,6 +64,9 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="intro" options={{ animation: 'fade' }} />
           <Stack.Screen name="place/[id]" />
+          <Stack.Screen name="review" />
+          <Stack.Screen name="nickname" />
+          <Stack.Screen name="auth" options={{ animation: 'none' }} />
         </Stack>
         </SplashShowing.Provider>
       </SystemBars>
