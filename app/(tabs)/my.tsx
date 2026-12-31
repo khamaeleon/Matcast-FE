@@ -6,7 +6,7 @@ import { SvgXml } from 'react-native-svg';
 
 import type { Place } from '../../src/api/places';
 import { EMPTY_BOWL } from '../../src/art/food';
-import { Account } from '../../src/components/Account';
+import { AccountRows, LogoutButton } from '../../src/components/Account';
 import { AccountBadge } from '../../src/components/AccountBadge';
 import { Chip } from '../../src/components/Chip';
 import { EmptyBowl } from '../../src/components/EmptyBowl';
@@ -15,15 +15,15 @@ import { FoodImage } from '../../src/components/FoodImage';
 import { Icon, type IconName } from '../../src/components/Icon';
 import { PlaceRow } from '../../src/components/PlaceRow';
 import { ScreenSkeleton } from '../../src/components/Skeleton';
+import { SettingRow } from '../../src/components/SettingRow';
 import { ScreenTitle } from '../../src/components/ScreenTitle';
 import { distanceMeters, formatDistance } from '../../src/lib/geo';
 import { useLocationStore } from '../../src/store/location';
 import { usePlacesStore } from '../../src/store/places';
 import { useSavedStore } from '../../src/store/saved';
-import { useSessionStore } from '../../src/store/session';
 import { useSoundStore } from '../../src/store/sound';
 import { THEME_MODES, useThemeStore, type ThemeMode } from '../../src/store/theme';
-import { cardShadow, display, font, GUTTER, radius, tight, useTheme } from '../../src/theme';
+import { cardShadow, display, font, GUTTER, radius, useTheme } from '../../src/theme';
 
 const PERMISSION_TEXT = { unknown: '확인 중', granted: '허용됨', denied: '허용 안 됨, 눌러서 다시 요청', blocked: '꺼짐, 눌러서 설정 열기' } as const;
 
@@ -35,7 +35,6 @@ export default function MyScreen() {
   const { saved, visited, hydrated } = useSavedStore();
   const { mode, setMode } = useThemeStore();
   const { on: sound, setOn: setSound } = useSoundStore();
-  const loggedIn = useSessionStore((s) => !!s.token);
   const [tab, setTab] = useState<'saved' | 'visited'>('saved');
   const ids = tab === 'saved' ? saved : visited;
   const list = useMemo(() => places.filter((p) => ids.includes(p.id)), [ids, places]);
@@ -48,10 +47,7 @@ export default function MyScreen() {
 
   return (
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={styles.content}>
-      <View style={styles.head}>
-        <ScreenTitle sub="저장한 가게와 다녀온 가게">내 맛집</ScreenTitle>
-        <AccountBadge />
-      </View>
+      <ScreenTitle sub="저장한 가게와 다녀온 가게" right={<AccountBadge />}>내 맛집</ScreenTitle>
 
       <View style={styles.tiles}>
         <Tile title="가고 싶은 곳" icon={tab === 'saved' ? 'save' : 'save_off'} count={saved.length} place={latest(saved)} on={tab === 'saved'} onPress={() => setTab('saved')} />
@@ -69,32 +65,27 @@ export default function MyScreen() {
           )}
       </Card>
 
-      {loggedIn ? (
-        <>
-          <Text accessibilityRole="header" style={[styles.section, { color: t.text }]}>후기와 포인트</Text>
-          <Card><Account /></Card>
-        </>
-      ) : null}
-
       <Text accessibilityRole="header" style={[styles.section, { color: t.text }]}>설정</Text>
       <Card>
-        <Row label="테마">
+        <SettingRow label="테마">
           <View style={styles.modes} accessibilityRole="radiogroup">
             {(Object.keys(THEME_MODES) as ThemeMode[]).map((m) => (
               <Chip key={m} label={THEME_MODES[m]} on={mode === m} onPress={() => setMode(m)} />
             ))}
           </View>
-        </Row>
+        </SettingRow>
         {/* 웹은 브라우저가 자동 재생을 막아 소리가 없다 */}
-        {Platform.OS === 'web' ? null : <Row label="시작 소리" line>
+        {Platform.OS === 'web' ? null : <SettingRow label="시작 소리" line>
           <View style={styles.modes} accessibilityRole="radiogroup" accessibilityLabel="시작 소리">
             <Chip label="켬" on={sound} onPress={() => setSound(true)} />
             <Chip label="끔" on={!sound} onPress={() => setSound(false)} />
           </View>
-        </Row>}
-        <Pressable onPress={onPermission} accessibilityRole="button"><Row label="위치 권한" value={PERMISSION_TEXT[permission]} line /></Pressable>
-        <Row label="앱 버전" value={Constants.expoConfig?.version ?? '-'} line />
+        </SettingRow>}
+        <Pressable onPress={onPermission} accessibilityRole="button"><SettingRow label="위치 권한" value={PERMISSION_TEXT[permission]} line /></Pressable>
+        <SettingRow label="앱 버전" value={Constants.expoConfig?.version ?? '-'} line />
+        <AccountRows />
       </Card>
+      <LogoutButton />
     </ScrollView>
   );
 }
@@ -124,20 +115,8 @@ function Card({ children }: { children: ReactNode }) {
   return <View style={[styles.card, cardShadow(t), { backgroundColor: t.card }]}>{children}</View>;
 }
 
-function Row({ label, value, line, children }: { label: string; value?: string; line?: boolean; children?: ReactNode }) {
-  const t = useTheme();
-  return (
-    <View style={[styles.row, line && { borderTopWidth: 1, borderColor: t.line }]}>
-      <Text style={[styles.rowLabel, { color: t.text }]}>{label}</Text>
-      {value ? <Text style={[styles.rowValue, { color: t.sub }]}>{value}</Text> : null}
-      {children}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   content: { paddingHorizontal: GUTTER, paddingTop: 20, paddingBottom: 32 + TAB_BAR_HEIGHT, gap: 16 },
-  head: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
   tiles: { flexDirection: 'row', gap: 12 },
   tile: { flex: 1, borderRadius: radius.card, padding: 7, borderWidth: 3 },
   tileArt: { height: 92, borderRadius: radius.button },
@@ -149,8 +128,5 @@ const styles = StyleSheet.create({
   tileSub: { fontSize: font.small, fontWeight: '600' },
   card: { borderRadius: radius.card, paddingHorizontal: 14, paddingVertical: 6 },
   section: { ...display, fontSize: 21, marginTop: 12, marginBottom: -4 },
-  row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 9, flexWrap: 'wrap', alignContent: 'center' },
-  rowLabel: { fontSize: font.body, fontWeight: '700', letterSpacing: tight.body },
-  rowValue: { fontSize: font.small },
   modes: { flexDirection: 'row', gap: 8 },
 });

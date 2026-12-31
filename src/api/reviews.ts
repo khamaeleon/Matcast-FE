@@ -6,7 +6,7 @@ export type Review = { id: number; nickname: string; body: string; createdAt: st
 export type ReviewPage =
   | { locked: true; loginReady: boolean; count: number; previews: string[] }
   | { locked: false; count: number; reviews: Review[]; next: number | null };
-export type Me = { id: number; nickname: string; points: number; reviewCount: number; rewardCount: number; blockCount: number };
+export type Me = { id: number; nickname: string; points: number; reviewCount: number; rewardCount: number; blockCount: number; attendanceCount: number; attendedToday: boolean };
 export type ReportReason = 'spam' | 'abuse' | 'privacy' | 'other';
 
 export const fetchReviews = (placeId: number, token: string | null, before?: number) =>
@@ -23,5 +23,6 @@ export const exchangeCode = (code: string, verifier: string) => request<{ token:
 export const fetchMe = (token: string) => request<Me>('GET', '/me', { token });
 export const updateNickname = (nickname: string, token: string) => request<Me>('PATCH', '/me', { token, body: { nickname } });
 export const clearBlocks = (token: string) => request<Me>('DELETE', '/me/blocks', { token });
+export const checkIn = (token: string) => request<Me>('POST', '/me/attendance', { token });
 export const deleteMe = (token: string) => request('DELETE', '/me', { token });
 export const logoutServer = (token: string) => request('POST', '/auth/logout', { token });

@@ -1,5 +1,5 @@
 import { ApiError } from '../src/api/client';
-import { deleteMe, exchangeCode, fetchLoginReady, fetchMe, type Me } from '../src/api/reviews';
+import { checkIn, deleteMe, exchangeCode, fetchLoginReady, fetchMe, type Me } from '../src/api/reviews';
 import { ago, parseAuthUrl, reviewLength } from '../src/lib/reviews';
 import { TOKEN_KEY, useSessionStore, VERIFIER_KEY } from '../src/store/session';
 
@@ -17,9 +17,9 @@ jest.mock('expo-crypto', () => ({
   CryptoEncoding: { BASE64: 'base64' },
 }));
 jest.mock('expo-web-browser', () => ({ openAuthSessionAsync: (...a: unknown[]) => mockOpen(...a) }));
-jest.mock('../src/api/reviews', () => ({ exchangeCode: jest.fn(), fetchLoginReady: jest.fn(async () => false), fetchMe: jest.fn(), deleteMe: jest.fn(), logoutServer: jest.fn(async () => {}) }));
+jest.mock('../src/api/reviews', () => ({ checkIn: jest.fn(), exchangeCode: jest.fn(), fetchLoginReady: jest.fn(async () => false), fetchMe: jest.fn(), deleteMe: jest.fn(), logoutServer: jest.fn(async () => {}) }));
 
-const me: Me = { id: 1, nickname: '맛손님12345', points: 0, reviewCount: 0, rewardCount: 0, blockCount: 0 };
+const me: Me = { id: 1, nickname: '맛손님12345', points: 0, reviewCount: 0, rewardCount: 0, blockCount: 0, attendanceCount: 0, attendedToday: false };
 const exchange = exchangeCode as jest.Mock;
 const s = () => useSessionStore.getState();
 let n = 0;
@@ -78,6 +78,20 @@ describe('카카오 로그인', () => {
     (fetchLoginReady as jest.Mock).mockResolvedValueOnce(true);
     await s().checkReady();
     expect(s().ready).toBe(true);
+  });
+
+  it('출석체크: 받은 정보로 바꾸고, 연결이 안 되면 그대로, 토큰이 끝났으면(401) 로그아웃', async () => {
+    useSessionStore.setState({ token: 'tok', user: me });
+    const after = { ...me, attendanceCount: 1, attendedToday: true };
+    (checkIn as jest.Mock).mockResolvedValueOnce(after);
+    await s().attend();
+    expect(s().user).toEqual(after);
+    (checkIn as jest.Mock).mockRejectedValueOnce(new ApiError('서버에 연결하지 못했어요'));
+    await expect(s().attend()).rejects.toThrow();
+    expect([s().token, s().user]).toEqual(['tok', after]);
+    (checkIn as jest.Mock).mockRejectedValueOnce(new ApiError('로그인해 주세요', 401));
+    await expect(s().attend()).rejects.toThrow();
+    expect(s().token).toBeNull();
   });
 
   it('탈퇴에 실패하면 로그인한 채로 둔다', async () => {

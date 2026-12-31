@@ -5,7 +5,7 @@ import { Platform } from 'react-native';
 import { create } from 'zustand';
 
 import { API_URL, ApiError } from '../api/client';
-import { deleteMe, exchangeCode, fetchLoginReady, fetchMe, logoutServer, type Me } from '../api/reviews';
+import { checkIn, deleteMe, exchangeCode, fetchLoginReady, fetchMe, logoutServer, type Me } from '../api/reviews';
 import { parseAuthUrl } from '../lib/reviews';
 
 /** 웹 버전(어드민 미리보기)은 로그인하지 않는다 */
@@ -28,6 +28,8 @@ type State = {
   finish: (url: string) => Promise<boolean>;
   refresh: () => Promise<void>;
   setUser: (user: Me) => void;
+  /** 출석체크(하루 한 번, 서버가 센다) */
+  attend: () => Promise<void>;
   /** 토큰이 끝났을 때(서버 401) 이 기기에서만 지운다 */
   clear: () => Promise<void>;
   logout: () => Promise<void>;
@@ -96,6 +98,17 @@ export const useSessionStore = create<State>((set, get) => ({
     }
   },
   setUser: (user) => set({ user }),
+  attend: async () => {
+    const { token } = get();
+    if (!token) return;
+    try {
+      const user = await checkIn(token);
+      if (get().token === token) set({ user });
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401 && get().token === token) await get().clear();
+      throw e;
+    }
+  },
   clear: async () => {
     set({ token: null, user: null });
     await SecureStore.deleteItemAsync(TOKEN_KEY).catch(() => {});
