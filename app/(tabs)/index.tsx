@@ -65,12 +65,13 @@ export default function MapScreen() {
   );
   // 채널 바의 짧은 이름·가게 수
   const info = useMemo(() => programInfo(places), [places]);
-  // 검색 자동완성: 고른 채널 안의 가게에서 후보를 찾는다(색인은 가게·채널이 바뀔 때만 다시)
+  // 검색 자동완성: 고른 채널 안의 가게에서 후보를 찾는다(색인은 검색창을 처음 누를 때 만들어 앱을 켤 때 멈추지 않게, 그 뒤로는 가게·채널이 바뀔 때만)
+  const [searched, setSearched] = useState(false);
   const suggestIndex = useMemo(
-    () => buildSuggestIndex(programId ? places.filter((p) => p.programs.some((b) => b.id === programId)) : places),
-    [places, programId],
+    () => (searched ? buildSuggestIndex(programId ? places.filter((p) => p.programs.some((b) => b.id === programId)) : places) : null),
+    [searched, places, programId],
   );
-  const suggestions = useMemo(() => suggest(suggestIndex, query), [suggestIndex, query]);
+  const suggestions = useMemo(() => (suggestIndex ? suggest(suggestIndex, query) : []), [suggestIndex, query]);
   const center = anchor ?? me ?? DEFAULT_CENTER;
   const cards = useMemo(() => nearestPlaces(visible, center), [visible, center]);
   // 카드 밖의 가게를 고르면(핀·목록) 그 가게를 기준으로 카드를 다시 모은다 — 고른 가게가 첫 카드가 된다
@@ -270,6 +271,7 @@ export default function MapScreen() {
         <ChannelBar
           query={query}
           onQuery={setQuery}
+          onFocus={() => setSearched(true)}
           programs={programs}
           info={info}
           total={places.length}

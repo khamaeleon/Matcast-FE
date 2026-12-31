@@ -23,7 +23,7 @@ export class ApiError extends Error {
 export const apiGet = <T>(path: string, token?: string | null) => request<T>('GET', path, { token });
 
 /** 서버가 준 이유(error)를 그대로 메시지로 쓴다 */
-export async function request<T>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, { token, body }: { token?: string | null; body?: object } = {}): Promise<T> {
+export async function request<T>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, { token, body, text }: { token?: string | null; body?: object; /** 풀지 않은 글자 그대로 */ text?: boolean } = {}): Promise<T> {
   if (!isApiConfigured) throw new ApiError('서버 주소가 설정되지 않았어요');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
@@ -38,7 +38,7 @@ export async function request<T>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', pa
       const { error } = (await res.json().catch(() => ({}))) as { error?: unknown };
       throw new ApiError(typeof error === 'string' && res.status < 500 ? error : `서버 오류 (HTTP ${res.status})`, res.status);
     }
-    return (await res.json()) as T;
+    return (await (text ? res.text() : res.json())) as T;
   } catch (e) {
     if (e instanceof ApiError) throw e;
     throw new ApiError('서버에 연결하지 못했어요');

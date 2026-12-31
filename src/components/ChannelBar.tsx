@@ -10,6 +10,8 @@ import { SuggestList } from './SuggestList';
 type Props = {
   query: string;
   onQuery: (v: string) => void;
+  /** 검색창을 눌렀을 때 */
+  onFocus?: () => void;
   programs: { id: string; name: string }[];
   info: Map<string, ProgramInfo>;
   total: number;
@@ -26,7 +28,7 @@ type Props = {
  * 지도 탭 맨 위: 흰 검색 막대 아래에 카테고리(프로그램)를 하나씩 떠 있는 알약으로 옆으로 넘겨 고른다. 고른 알약은 귤색.
  * 검색창에 치는 동안에는 알약 자리에 검색 후보가 펼쳐진다.
  */
-export function ChannelBar({ query, onQuery, programs, info, total, selected, onSelect, loading, suggestions = [], onPick }: Props) {
+export function ChannelBar({ query, onQuery, onFocus, programs, info, total, selected, onSelect, loading, suggestions = [], onPick }: Props) {
   const t = useTheme();
   // 검색창을 누르고 있는 동안만 후보를 펼친다. 고르면 키보드와 함께 접는다
   const [focused, setFocused] = useState(false);
@@ -56,7 +58,7 @@ export function ChannelBar({ query, onQuery, programs, info, total, selected, on
           placeholderTextColor={t.sub}
           accessibilityLabel="가게·지역·메뉴 검색"
           returnKeyType="search"
-          onFocus={() => setFocused(true)}
+          onFocus={() => { setFocused(true); onFocus?.(); }}
           onBlur={() => setFocused(false)}
           style={[styles.input, { color: t.text }]}
         />

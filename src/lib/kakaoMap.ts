@@ -107,7 +107,7 @@ export function buildMapHtml(jsKey: string): string {
   if(!window.kakao||!kakao.maps){post({type:'error',message:'카카오 지도 SDK 를 불러오지 못했어요(JS 키·도메인 등록 확인)'});return;}
   kakao.maps.load(function(){
     var map=new kakao.maps.Map(document.getElementById('map'),{center:new kakao.maps.LatLng(37.5663,126.9779),level:6});
-    var pins={},overlays=[],me=null,selected=null;
+    var pins={},left=[],me=null,selected=null;
     // 축소하면 가까운 핀을 묶어 알약으로(가게 수). 누르면 그 구역으로 확대.
     var clusterer=new kakao.maps.MarkerClusterer({map:map,averageCenter:true,minLevel:${CLUSTER_MIN_LEVEL},gridSize:70,minClusterSize:2,disableClickZoom:true});
     var countText=function(n){return n>=1000?(Math.round(n/100)/10)+'천':String(n);};
@@ -123,9 +123,24 @@ export function buildMapHtml(jsKey: string): string {
     });
     kakao.maps.event.addListener(map,'click',function(){post({type:'mapClick'});});
     window.setPlaces=function(list){
-      clusterer.clear();overlays=[];pins={};
-      list.forEach(function(p){
-        var el=document.createElement('div');el.className='pin';
+      clusterer.clear();pins={};left=list;
+      setTimeout(sync,0); // 바로 뒤에 오는 fitTo·moveTo 가 먼저 — 보일 곳의 핀만 만들게
+    };
+    // 핀은 화면(둘레 반 칸 더)에 들어온 가게만 그때 만든다. 4천 개를 한 번에 만들면 휴대폰이 멈춘다. 만든 것은 그대로 둔다
+    function sync(){
+      if(!left.length){return;}
+      var b=map.getBounds(),sw=b.getSouthWest(),ne=b.getNorthEast();
+      var y=(ne.getLat()-sw.getLat())/2,x=(ne.getLng()-sw.getLng())/2,add=[],rest=[];
+      left.forEach(function(p){
+        var near=p.lat>=sw.getLat()-y&&p.lat<=ne.getLat()+y&&p.lng>=sw.getLng()-x&&p.lng<=ne.getLng()+x;
+        if(near){add.push(pin(p));}else{rest.push(p);}
+      });
+      left=rest;
+      if(add.length){clusterer.addMarkers(add);}
+    }
+    kakao.maps.event.addListener(map,'idle',sync);
+    function pin(p){
+        var el=document.createElement('div');el.className=p.id===selected?'pin on':'pin';
         var name=document.createElement('span');name.className='name';name.textContent=p.name;el.appendChild(name);
         var mk=document.createElement('div');mk.className='mk';el.appendChild(mk);
         var dot=document.createElement('div');dot.className='dot';
@@ -135,12 +150,10 @@ export function buildMapHtml(jsKey: string): string {
         if(p.win){var w=document.createElement('span');w.className='air';mk.appendChild(w);}
         el.addEventListener('click',function(e){e.stopPropagation();post({type:'select',id:p.id});});
         // 꼬리 끝이 가게 위치에 오도록
-        var o=new kakao.maps.CustomOverlay({position:new kakao.maps.LatLng(p.lat,p.lng),content:el,yAnchor:1,clickable:true,zIndex:1});
-        overlays.push(o);pins[p.id]={el:el,o:o};
-      });
-      clusterer.addMarkers(overlays);
-      window.setSelected(selected);
-    };
+        var o=new kakao.maps.CustomOverlay({position:new kakao.maps.LatLng(p.lat,p.lng),content:el,yAnchor:1,clickable:true,zIndex:p.id===selected?10:1});
+        pins[p.id]={el:el,o:o};
+        return o;
+    }
     // 바뀐 핀 둘만 고친다(핀이 몇천 개라 전부 훑지 않게)
     window.setSelected=function(id){
       var off=pins[selected],on=pins[id];

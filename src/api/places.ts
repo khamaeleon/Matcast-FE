@@ -1,4 +1,4 @@
-import { apiGet } from './client';
+import { apiGet, request } from './client';
 
 /* 응답 타입 — Matcast-BE GET /places (src/routes/public.js) */
 
@@ -39,7 +39,8 @@ export type Place = {
   appearances: Appearance[];
 };
 
-export const fetchPlaces = () => apiGet<Place[]>('/places');
+/** 2.6MB 라 푸는 데도 시간이 든다. 저장해 둔 것과 같으면 풀지 않게 글자 그대로 받는다 */
+export const fetchPlacesText = () => request<string>('GET', '/places', { text: true });
 
 export type Program = { id: string; name: string };
 export const fetchPrograms = () => apiGet<Program[]>('/programs');

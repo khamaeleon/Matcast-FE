@@ -61,6 +61,52 @@ describe('buildMapHtml', () => {
   });
 });
 
+// 지도 페이지의 스크립트를 가짜 카카오 지도로 실제로 돌려 본다
+describe('핀 만들기', () => {
+  const run = () => {
+    const added: { lat: number; el: { className: string }; z: number }[] = [];
+    const on: Record<string, () => void> = {};
+    let box = [37, 126, 38, 127]; // 남·서·북·동
+    const LatLng = function (this: object, lat: number, lng: number) { Object.assign(this, { getLat: () => lat, getLng: () => lng }); };
+    const node = () => ({ className: '', textContent: '', appendChild() {}, addEventListener() {} });
+    const kakao = { maps: {
+      load: (f: () => void) => f(), LatLng,
+      Map: function (this: object) { Object.assign(this, { getBounds: () => ({ getSouthWest: () => ({ getLat: () => box[0], getLng: () => box[1] }), getNorthEast: () => ({ getLat: () => box[2], getLng: () => box[3] }) }) }); },
+      MarkerClusterer: function (this: object) { Object.assign(this, { clear: () => { added.length = 0; }, addMarkers: (m: typeof added) => added.push(...m) }); },
+      CustomOverlay: function (this: object, o: { position: { getLat: () => number }; content: { className: string }; zIndex: number }) { Object.assign(this, { lat: o.position.getLat(), el: o.content, z: o.zIndex, setZIndex(z: number) { (this as { z: number }).z = z; } }); },
+      event: { addListener: (_t: unknown, e: string, f: () => void) => { on[e] = f; } },
+    } };
+    const code = buildMapHtml('k').split('<script>').pop()!.split('</script>')[0];
+    const win: Record<string, (...a: unknown[]) => void> & { kakao?: unknown } = {} as never;
+    win.kakao = kakao as never;
+    new Function('window', 'document', 'kakao', 'setTimeout', code)(win, { getElementById: () => ({}), createElement: node }, kakao, (f: () => void) => f());
+    return { win, added, idle: () => on.idle(), look: (b: number[]) => { box = b; on.idle(); } };
+  };
+  const at = (id: number, lat: number) => ({ id, lat, lng: 126.5, name: '', food: 0, extra: 0, win: false });
+
+  it('보이는 곳(둘레 반 칸 더)의 핀만 만들고, 지도를 옮기면 새로 들어온 것만 더한다', () => {
+    const m = run();
+    m.win.setPlaces([at(1, 37.5), at(2, 38.4), at(3, 39), at(4, 35)]);
+    expect(m.added.map((o) => o.lat)).toEqual([37.5, 38.4]);
+    m.idle();
+    expect(m.added).toHaveLength(2);
+    m.look([38, 126, 39, 127]);
+    expect(m.added.map((o) => o.lat)).toEqual([37.5, 38.4, 39]);
+    m.win.setPlaces([at(4, 38.5)]); // 채널을 바꾸면 처음부터
+    expect(m.added.map((o) => o.lat)).toEqual([38.5]);
+  });
+
+  it('아직 만들지 않은 가게를 골라 두면 핀이 생길 때 고른 모양으로, 풀면 보통 모양으로', () => {
+    const m = run();
+    m.win.setPlaces([at(3, 39)]);
+    m.win.setSelected(3);
+    m.look([38.5, 126, 39.5, 127]);
+    expect([m.added[0].el.className, m.added[0].z]).toEqual(['pin on', 10]);
+    m.win.setSelected(null);
+    expect([m.added[0].el.className, m.added[0].z]).toEqual(['pin', 1]);
+  });
+});
+
 describe('placesToMarkers', () => {
   it('지도에 필요한 값만: 음식 그림 번호, 나머지 프로그램 수, 1등 여부', () => {
     expect(placesToMarkers([place])).toEqual([{

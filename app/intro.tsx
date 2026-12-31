@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
-import { useContext, useEffect } from 'react';
-import { Animated, Image, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { useContext, useEffect, useState } from 'react';
+import { Animated, Image, Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { SplashShowing } from '../src/components/AnimatedSplash';
 import { FoodArt } from '../src/components/FoodImage';
 import { Icon } from '../src/components/Icon';
+import { KakaoMap } from '../src/components/KakaoMap';
 import { LoginButton } from '../src/components/LoginButton';
 import { ProgramIcon } from '../src/components/ProgramIcon';
 import { Steam } from '../src/components/Steam';
@@ -15,6 +16,8 @@ import { useLocationStore } from '../src/store/location';
 import { usePlacesStore } from '../src/store/places';
 import { useSessionStore } from '../src/store/session';
 import { cardShadow, display, font, radius, tight, useTheme } from '../src/theme';
+
+const KAKAO_JS_KEY = (process.env.EXPO_PUBLIC_KAKAO_JS_KEY ?? '').trim();
 
 /** 그릇 둘레에 놓는 프로그램 아이콘(장식) — 차례로 떠오른다 */
 const DECO: { id: string; size: number; at: ViewStyle }[] = [
@@ -32,6 +35,13 @@ export default function IntroScreen() {
   const splash = useContext(SplashShowing);
   // 스플래시가 걷히면 보글보글, 이 화면을 떠나면 멈춘다
   useEffect(() => (splash ? undefined : playSimmer()), [splash]);
+  // 읽는 동안 지도 엔진을 미리 켜 둔다 — '시작하기'를 누른 뒤 빈 지도를 기다리지 않게. 켤 때 잠깐 멈추므로 움직임이 끝난 뒤에
+  const [warm, setWarm] = useState(false);
+  useEffect(() => {
+    if (splash || Platform.OS === 'web') return;
+    const timer = setTimeout(() => setWarm(true), 700);
+    return () => clearTimeout(timer);
+  }, [splash]);
   const canPick = useSessionStore((s) => s.ready && !s.token);
   const start = async () => {
     await useIntroStore.getState().finish();
@@ -40,6 +50,7 @@ export default function IntroScreen() {
   };
   return (
     <View style={[styles.root, { backgroundColor: t.bg }]}>
+      {warm && KAKAO_JS_KEY ? <View pointerEvents="none" style={styles.warm}><KakaoMap jsKey={KAKAO_JS_KEY} onMessage={() => {}} /></View> : null}
       {/* 골목 지도 선화(ChatGPT 생성, 검은 선 + 투명) — 테마 색으로 옅게 칠한다 */}
       <View style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Image source={require('../assets/intro-map.png')} resizeMode="cover" tintColor={t.sub} style={styles.bgMap} />
@@ -93,6 +104,7 @@ function Deco({ id, size, at, order }: (typeof DECO)[number] & { order: number }
 
 const styles = StyleSheet.create({
   root: { flex: 1, paddingHorizontal: 26, paddingTop: 28, paddingBottom: 24, gap: 20 },
+  warm: { position: 'absolute', width: 1, height: 1, opacity: 0, overflow: 'hidden' },
   bgMap: { width: '100%', height: '100%', opacity: 0.1 },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   brandMark: { width: 32, height: 32, borderRadius: 8 },

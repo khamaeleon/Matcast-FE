@@ -57,9 +57,17 @@ export function foodKind(place: Input): FoodKind {
   return k;
 }
 
+/** 업종은 수백 가지뿐이라 한 번만 맞춰 본다(가게는 4천 곳) */
+const categories = new Map<string, { kind?: FoodKind; broad: boolean }>();
+function ofCategory(category: string) {
+  let c = categories.get(category);
+  if (!c) categories.set(category, (c = { kind: RULES.find((r) => r[1].test(category))?.[0], broad: BROAD.test(category) }));
+  return c;
+}
+
 function pick(place: Input): FoodKind {
   const category = place.category ?? '';
-  const byCategory = RULES.find((r) => r[1].test(category))?.[0];
+  const { kind: byCategory, broad } = ofCategory(category);
   // 메뉴가 여럿이면 앞에 적힌 것부터
   const byMenu = () => {
     for (const a of place.appearances) {
@@ -70,7 +78,7 @@ function pick(place: Input): FoodKind {
     }
     return undefined;
   };
-  if (category.startsWith('음식점') && !BROAD.test(category) && byCategory) return byCategory;
+  if (category.startsWith('음식점') && !broad && byCategory) return byCategory;
   if (SURE_NAME.test(place.name)) return byWords(place.name)!;
   return byMenu() ?? byWords(place.name) ?? byCategory ?? (/분식/.test(category) ? 'tteokbokki' : 'table');
 }
